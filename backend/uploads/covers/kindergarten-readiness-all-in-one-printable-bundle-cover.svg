@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" width="600" height="760">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#D1FAE5"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="760" rx="36" fill="url(#g)"/>
+  <rect x="24" y="24" width="552" height="712" rx="28" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="14 8" opacity="0.7"/>
+  <rect x="44" y="44" width="170" height="42" rx="21" fill="#FFFFFF" opacity="0.92"/>
+  <text x="129" y="71" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#25233A" text-anchor="middle">Ages 5-6 Yrs</text>
+  <circle cx="300" cy="300" r="142" fill="#FFFFFF" opacity="0.88"/>
+  <circle cx="300" cy="300" r="118" fill="#8B5CF6" opacity="0.25"/>
+  <circle cx="300" cy="310" r="78" fill="#FDE68A" stroke="#25233A" stroke-width="5"/><text x="300" y="328" font-family="Arial, sans-serif" font-size="48" font-weight="900" fill="#25233A" text-anchor="middle">A+1</text>
+  <rect x="44" y="498" width="512" height="210" rx="24" fill="#FFFFFF" opacity="0.96"/>
+  <text x="300" y="548" font-family="Arial, sans-serif" font-size="25" font-weight="800" fill="#25233A" text-anchor="middle">Kindergarten Readiness</text>
+         <text x="300" y="580" font-family="Arial, sans-serif" font-size="25" font-weight="800" fill="#25233A" text-anchor="middle">All-in-One Printable Bun…</text>
+  <text x="300" y="618" font-family="Arial, sans-serif" font-size="17" font-weight="600" fill="#6B7280" text-anchor="middle">60 Sight Words, Simple Addition &amp; Logic Sheets</text>
+  <rect x="195" y="644" width="210" height="40" rx="20" fill="#8B5CF6"/>
+  <text x="300" y="670" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">COLOURNEST.IN PDF</text>
+</svg>

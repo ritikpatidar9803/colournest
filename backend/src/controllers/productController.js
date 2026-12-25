@@ -1,0 +1,242 @@
+import Product from '../models/Product.js';
+import { savePrivatePdf, deletePrivatePdf } from '../config/storage.js';
+import { savePublicImage } from '../middleware/upload.js';
+
+export const getProducts = async (req, res, next) => {
+  try {
+    const {
+      search,
+      ageGroup,
+      category,
+      minPrice,
+      maxPrice,
+      sort = 'popular',
+      featured,
+      bestseller,
+      page = 1,
+      limit = 24,
+    } = req.query;
+
+    const filter = { published: true };
+
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+        { category: { $regex: search, $options: 'i' } },
+      ];
+    }
+    if (ageGroup && ageGroup !== 'all') {
+      filter.ageGroup = ageGroup;
+    }
+    if (category && category !== 'all') {
+      filter.category = category;
+    }
+    if (featured === 'true') filter.featured = true;
+    if (bestseller === 'true') filter.bestseller = true;
+
+    let products = await Product.find(filter);
+
+    // Filter by effective price (supports discountPrice)
+    if (minPrice !== undefined && minPrice !== '') {
+      const min = Number(minPrice);
+      products = products.filter((p) => p.effectivePrice >= min);
+    }
+    if (maxPrice !== undefined && maxPrice !== '') {
+      const max = Number(maxPrice);
+      products = products.filter((p) => p.effectivePrice <= max);
+    }
+
+    // Sorting
+    if (sort === 'price_asc') {
+      products.sort((a, b) => a.effectivePrice - b.effectivePrice);
+    } else if (sort === 'price_desc') {
+      products.sort((a, b) => b.effectivePrice - a.effectivePrice);
+    } else if (sort === 'newest') {
+      products.sort((a, b) => b.createdAt - a.createdAt);
+    } else {
+      // popular / bestselling
+      products.sort((a, b) => (b.bestseller ? 1 : 0) - (a.bestseller ? 1 : 0) || b.salesCount - a.salesCount);
+    }
+
+    const total = products.length;
+    const pageNum = Math.max(1, Number(page));
+    const limitNum = Math.max(1, Number(limit));
+    const paginated = products.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+
+    res.json({
+      success: true,
+      total,
+      page: pageNum,
+      pages: Math.ceil(total / limitNum),
+      products: paginated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProductBySlug = async (req, res, next) => {
+  try {
+    const product = await Product.findOne({ slug: req.params.slug, published: true });
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'E-book not found' });
+    }
+    res.json({ success: true, product });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminProducts = async (req, res, next) => {
+  try {
+    const products = await Product.find().sort({ createdAt: -1 });
+    res.json({ success: true, products });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const parseListField = (val) => {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  try {
+    const parsed = JSON.parse(val);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // Fallback to newline/comma separated
+  }
+  return String(val)
+    .split(/\r?\n|,/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+};
+
+export const createProduct = async (req, res, next) => {
+  try {
+    const {
+      title,
+      description,
+      price,
+      discountPrice,
+      ageGroup,
+      category,
+      pageCount,
+      learningBenefits,
+      whatsIncluded,
+      printingInstructions,
+      featured,
+      bestseller,
+      published,
+    } = req.body;
+
+    let coverImage = req.body.coverImageUrl || '';
+    if (req.files?.coverImage?.[0]) {
+      coverImage = savePublicImage(req.files.coverImage[0], 'covers');
+    }
+    if (!coverImage) {
+      return res.status(400).json({ success: false, message: 'Product cover image is required' });
+    }
+
+    let previewImages = parseListField(req.body.previewImageUrls);
+    if (req.files?.previewImages?.length) {
+      const uploadedPreviews = req.files.previewImages.map((f) => savePublicImage(f, 'previews'));
+      previewImages = [...previewImages, ...uploadedPreviews];
+    }
+
+    if (!req.files?.pdfFile?.[0]) {
+      return res.status(400).json({ success: false, message: 'Printable PDF file is required' });
+    }
+    const pdfMeta = await savePrivatePdf(req.files.pdfFile[0].buffer, req.files.pdfFile[0].originalname);
+
+    const product = await Product.create({
+      title,
+      description,
+      price: Number(price),
+      discountPrice: discountPrice !== undefined && discountPrice !== '' ? Number(discountPrice) : null,
+      coverImage,
+      previewImages,
+      pdfFile: pdfMeta,
+      ageGroup,
+      category,
+      pageCount: Number(pageCount),
+      learningBenefits: parseListField(learningBenefits),
+      whatsIncluded: parseListField(whatsIncluded),
+      ...(printingInstructions && { printingInstructions }),
+      featured: featured === 'true' || featured === true,
+      bestseller: bestseller === 'true' || bestseller === true,
+      published: published === undefined ? true : published === 'true' || published === true,
+    });
+
+    res.status(201).json({ success: true, product });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProduct = async (req, res, next) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+
+    const fields = ['title', 'description', 'ageGroup', 'category', 'printingInstructions'];
+    fields.forEach((f) => {
+      if (req.body[f] !== undefined) product[f] = req.body[f];
+    });
+
+    if (req.body.price !== undefined) product.price = Number(req.body.price);
+    if (req.body.discountPrice !== undefined) {
+      product.discountPrice = req.body.discountPrice === '' || req.body.discountPrice === null ? null : Number(req.body.discountPrice);
+    }
+    if (req.body.pageCount !== undefined) product.pageCount = Number(req.body.pageCount);
+    if (req.body.learningBenefits !== undefined) product.learningBenefits = parseListField(req.body.learningBenefits);
+    if (req.body.whatsIncluded !== undefined) product.whatsIncluded = parseListField(req.body.whatsIncluded);
+    if (req.body.featured !== undefined) product.featured = req.body.featured === 'true' || req.body.featured === true;
+    if (req.body.bestseller !== undefined) product.bestseller = req.body.bestseller === 'true' || req.body.bestseller === true;
+    if (req.body.published !== undefined) product.published = req.body.published === 'true' || req.body.published === true;
+
+    if (req.files?.coverImage?.[0]) {
+      product.coverImage = savePublicImage(req.files.coverImage[0], 'covers');
+    } else if (req.body.coverImageUrl) {
+      product.coverImage = req.body.coverImageUrl;
+    }
+
+    if (req.files?.previewImages?.length) {
+      const uploadedPreviews = req.files.previewImages.map((f) => savePublicImage(f, 'previews'));
+      product.previewImages = uploadedPreviews;
+    }
+
+    if (req.files?.pdfFile?.[0]) {
+      const oldKey = product.pdfFile?.storageKey;
+      const oldProvider = product.pdfFile?.provider;
+      const pdfMeta = await savePrivatePdf(req.files.pdfFile[0].buffer, req.files.pdfFile[0].originalname);
+      product.pdfFile = pdfMeta;
+      if (oldKey) {
+        await deletePrivatePdf(oldKey, oldProvider).catch(() => {});
+      }
+    }
+
+    await product.save();
+    res.json({ success: true, product });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteProduct = async (req, res, next) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    if (product.pdfFile?.storageKey) {
+      await deletePrivatePdf(product.pdfFile.storageKey, product.pdfFile.provider).catch(() => {});
+    }
+    await product.deleteOne();
+    res.json({ success: true, message: 'Product deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
