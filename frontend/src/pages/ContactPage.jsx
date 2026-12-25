@@ -50,7 +50,7 @@ export default function ContactPage() {
           <div className="card-soft p-6">
             <Phone className="h-6 w-6 text-brand-purple" />
             <h3 className="mt-3 font-display text-lg font-bold">Phone / WhatsApp</h3>
-            <p className="mt-1 text-sm text-gray-600">{settings.contactPhone || '+91 95091 59714'}</p>
+            <p className="mt-1 text-sm text-gray-600">{settings.contactPhone || '+91 72250 24571'}</p>
           </div>
           <div className="card-soft p-6">
             <MapPin className="h-6 w-6 text-brand-purple" />

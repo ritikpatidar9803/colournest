@@ -11,7 +11,7 @@ export const SettingsProvider = ({ children }) => {
     heroSubheading:
       'Discover fun-filled colouring books and printable activities designed to make learning exciting for little ones.',
     contactEmail: 'jimmyindia.com@gmail.com',
-    contactPhone: '+91 95091 59714',
+    contactPhone: '+91 72250 24571',
     contactAddress: 'Ratlam, Madhya Pradesh, 457001, India',
     socialLinks: {},
     testimonials: [],

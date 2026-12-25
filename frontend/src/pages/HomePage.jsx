@@ -109,7 +109,7 @@ export default function HomePage() {
         url: 'https://www.colournest.in',
         logo: 'https://www.colournest.in/logo.png',
         email: settings.contactEmail || 'jimmyindia.com@gmail.com',
-        telephone: settings.contactPhone || '+91 95091 59714',
+        telephone: settings.contactPhone || '+91 72250 24571',
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Ratlam',
@@ -150,9 +150,9 @@ export default function HomePage() {
   }, [settings]);
 
   usePageMeta({
-    title: 'ColourNest.in – Printable Kids Colouring & Activity E-Books (Ages 2–6)',
+    title: 'ColourNest.in – Kids Coloring & Colouring E-Books | Printable Kids Activity Books India',
     description:
-      'Affordable, printable PDF colouring books, tracing worksheets, and activity e-books for kids aged 2–6 in India. Instant PDF download.',
+      'Shop affordable kids coloring books, printable colour books, tracing worksheets, and kids activity e-books for ages 2–6 in India. Instant PDF download.',
     schema: homeSchema,
   });
 

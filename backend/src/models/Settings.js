@@ -30,7 +30,7 @@ const settingsSchema = new mongoose.Schema(
     },
     contactPhone: {
       type: String,
-      default: '+91 95091 59714',
+      default: '+91 72250 24571',
     },
     contactAddress: {
       type: String,

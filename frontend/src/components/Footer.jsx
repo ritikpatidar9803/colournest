@@ -92,7 +92,7 @@ export default function Footer() {
               </li>
               <li className="flex items-start gap-2.5">
                 <Phone className="h-4 w-4 text-brand-purple shrink-0 mt-0.5" />
-                <span>{settings.contactPhone || '+91 95091 59714'}</span>
+                <span>{settings.contactPhone || '+91 72250 24571'}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 text-brand-purple shrink-0 mt-0.5" />

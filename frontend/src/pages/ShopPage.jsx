@@ -34,8 +34,9 @@ export default function ShopPage() {
   const [onlyBestseller, setOnlyBestseller] = useState(searchParams.get('bestseller') === 'true');
 
   usePageMeta({
-    title: 'Shop Printable Kids E-Books | ColourNest.in',
-    description: 'Browse all printable colouring books, tracing worksheets, alphabet & number activity packs for ages 2–6.',
+    title: 'Shop Kids Coloring & Colouring Books PDF | Kids Activity Books – ColourNest.in',
+    description:
+      'Browse printable kids coloring books, colour books, tracing worksheets, and kids activity e-books for ages 2–6 in India. Instant PDF download.',
   });
 
   // Sync when URL query params change from Navbar

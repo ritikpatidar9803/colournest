@@ -119,11 +119,11 @@ export default function ProductDetailsPage() {
       <div className="grid gap-10 lg:grid-cols-2">
         {/* Left: Cover & Previews */}
         <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-4 shadow-card">
+          <div className="relative overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-3 sm:p-4 shadow-card">
             <img
               src={resolveAssetUrl(activeImage || product.coverImage)}
               alt={product.title}
-              className="aspect-[4/5] w-full rounded-2xl object-cover"
+              className="mx-auto w-full h-auto max-h-[720px] rounded-2xl object-contain"
             />
           </div>
 
