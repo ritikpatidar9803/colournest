@@ -13,6 +13,7 @@ import {
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { usePageMeta } from '../utils/seo';
+import ProductCard from '../components/ProductCard';
 
 export default function ProductDetailsPage() {
   const { slug } = useParams();
@@ -20,16 +21,31 @@ export default function ProductDetailsPage() {
   const { addToCart } = useCart();
 
   const [product, setProduct] = useState(null);
+  const [similarProducts, setSimilarProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState('');
 
   useEffect(() => {
     setLoading(true);
+    setSimilarProducts([]);
     api
       .get(`/products/${slug}`)
       .then((res) => {
-        setProduct(res.data.product);
-        setActiveImage(res.data.product.coverImage);
+        const prod = res.data.product;
+        setProduct(prod);
+        setActiveImage(prod.coverImage);
+        api
+          .get('/products?limit=16')
+          .then((listRes) => {
+            const others = (listRes.data.products || []).filter((p) => p._id !== prod._id);
+            const scored = others.sort((a, b) => {
+              const scoreA = (a.category === prod.category ? 2 : 0) + (a.ageGroup === prod.ageGroup ? 1 : 0);
+              const scoreB = (b.category === prod.category ? 2 : 0) + (b.ageGroup === prod.ageGroup ? 1 : 0);
+              return scoreB - scoreA;
+            });
+            setSimilarProducts(scored.slice(0, 4));
+          })
+          .catch(() => {});
       })
       .catch(() => setProduct(null))
       .finally(() => setLoading(false));
@@ -236,6 +252,28 @@ export default function ProductDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* Similar Products */}
+      {similarProducts.length > 0 && (
+        <section className="mt-14 sm:mt-20 pt-10 border-t border-purple-100">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-brand-purple">
+                Keep Exploring
+              </span>
+              <h2 className="mt-1 heading-section">Similar E-Books You May Like</h2>
+            </div>
+            <Link to="/shop" className="text-xs sm:text-sm font-bold text-brand-purple hover:underline shrink-0">
+              View All →
+            </Link>
+          </div>
+          <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+            {similarProducts.map((item) => (
+              <ProductCard key={item._id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
