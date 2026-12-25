@@ -11,6 +11,9 @@ import {
   ChevronDown,
   ShoppingBag,
   Sparkles,
+  Plus,
+  Minus,
+  Trash2,
 } from 'lucide-react';
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -18,7 +21,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../utils/seo';
 
 export default function CheckoutPage() {
-  const { items, subtotal, clearCart, showToast } = useCart();
+  const { items, subtotal, updateQuantity, removeFromCart, clearCart, showToast } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -53,6 +56,15 @@ export default function CheckoutPage() {
       }));
     }
   }, [user]);
+
+  useEffect(() => {
+    if (appliedCoupon?.code && subtotal > 0) {
+      api
+        .post('/coupons/validate', { code: appliedCoupon.code, subtotal })
+        .then(({ data }) => setAppliedCoupon(data))
+        .catch(() => setAppliedCoupon(null));
+    }
+  }, [subtotal]);
 
   if (items.length === 0) {
     return (
@@ -119,6 +131,11 @@ export default function CheckoutPage() {
         return;
       }
 
+      const prefill = {};
+      if (form.customerName?.trim()) prefill.name = form.customerName.trim();
+      if (form.customerEmail?.trim()) prefill.email = form.customerEmail.trim();
+      if (form.customerPhone?.trim()) prefill.contact = form.customerPhone.trim();
+
       const options = {
         key: data.keyId,
         amount: data.amount,
@@ -126,11 +143,7 @@ export default function CheckoutPage() {
         name: 'ColourNest.in',
         description: `Order #${data.orderNumber} (Digital PDF E-Books)`,
         order_id: data.razorpayOrderId,
-        prefill: {
-          name: form.customerName,
-          email: form.customerEmail,
-          contact: form.customerPhone,
-        },
+        ...(Object.keys(prefill).length > 0 && { prefill }),
         theme: { color: '#8B5CF6' },
         handler: async (response) => {
           await verifyAndRedirect({
@@ -159,9 +172,9 @@ export default function CheckoutPage() {
 
   const OrderSummaryContent = (
     <div className="space-y-4">
-      <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+      <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
         {items.map((item) => (
-          <div key={item._id} className="flex items-center gap-3">
+          <div key={item._id} className="flex items-center gap-3 rounded-2xl border border-purple-50 bg-brand-bg/60 p-2.5">
             <img
               src={resolveAssetUrl(item.coverImage)}
               alt={item.title}
@@ -169,11 +182,38 @@ export default function CheckoutPage() {
             />
             <div className="flex-1 min-w-0">
               <div className="truncate text-sm font-bold text-brand-navy">{item.title}</div>
-              <div className="text-xs text-gray-500">
-                Qty: {item.quantity} &bull; Instant PDF
+              <div className="mt-1.5 flex items-center gap-2">
+                <div className="inline-flex items-center rounded-full border border-purple-200 bg-white px-1.5 py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => updateQuantity(item._id, Math.max(1, item.quantity - 1))}
+                    className="p-1 text-gray-600 hover:text-brand-purple"
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+                  <span className="w-6 text-center text-xs font-extrabold text-brand-navy">{item.quantity}</span>
+                  <button
+                    type="button"
+                    onClick={() => updateQuantity(item._id, item.quantity + 1)}
+                    className="p-1 text-gray-600 hover:text-brand-purple"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeFromCart(item._id)}
+                  className="p-1 text-gray-400 hover:text-rose-500 transition"
+                  aria-label="Remove item"
+                  title="Remove"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
-            <div className="text-sm font-extrabold text-brand-navy">
+            <div className="text-sm font-extrabold text-brand-navy shrink-0">
               ₹{(item.effectivePrice || item.price) * item.quantity}
             </div>
           </div>
@@ -273,8 +313,13 @@ export default function CheckoutPage() {
         {/* Left: Parent / Billing Details */}
         <div className="lg:col-span-7 space-y-5">
           <div className="card-soft p-5 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold text-brand-navy">Parent &amp; Delivery Details</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-xl font-bold text-brand-navy">Parent Details (Optional)</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Leave blank to enter your mobile &amp; email directly inside Razorpay checkout.
+                </p>
+              </div>
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
                 No Shipping Needed
               </span>
@@ -283,11 +328,10 @@ export default function CheckoutPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
-                  Full Name *
+                  Full Name (Optional)
                 </label>
                 <input
                   type="text"
-                  required
                   value={form.customerName}
                   onChange={(e) => setForm({ ...form, customerName: e.target.value })}
                   placeholder="e.g. Priya Sharma"
@@ -297,28 +341,26 @@ export default function CheckoutPage() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
-                  Email Address * (PDF Delivery)
+                  Email Address (Optional)
                 </label>
                 <input
                   type="email"
-                  required
                   value={form.customerEmail}
                   onChange={(e) => setForm({ ...form, customerEmail: e.target.value })}
-                  placeholder="you@example.com"
+                  placeholder="Collected in Razorpay if blank"
                   className="input-premium"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
-                  Mobile / WhatsApp *
+                  Mobile / WhatsApp (Optional)
                 </label>
                 <input
                   type="tel"
-                  required
                   value={form.customerPhone}
                   onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
-                  placeholder="+91 98765 43210"
+                  placeholder="Collected in Razorpay if blank"
                   className="input-premium"
                 />
               </div>

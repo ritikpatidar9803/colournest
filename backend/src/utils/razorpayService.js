@@ -73,6 +73,19 @@ export const verifyWebhookSignature = (rawBody, signature) => {
   return expected === signature;
 };
 
+export const fetchRazorpayPayment = async (paymentId) => {
+  const instance = getRazorpayInstance();
+  if (!instance || !paymentId || paymentId.startsWith('pay_demo_')) {
+    return null;
+  }
+  try {
+    return await instance.payments.fetch(paymentId);
+  } catch (err) {
+    console.error('Failed to fetch Razorpay payment details:', err.message);
+    return null;
+  }
+};
+
 export const createRazorpayRefund = async (paymentId, amountInRupees) => {
   const instance = getRazorpayInstance();
   if (!instance || paymentId?.startsWith('pay_demo_')) {

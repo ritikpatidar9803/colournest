@@ -11,12 +11,26 @@ import {
   createRazorpayOrder,
   verifyRazorpaySignature,
   verifyWebhookSignature,
+  fetchRazorpayPayment,
   isRazorpayConfigured,
 } from '../utils/razorpayService.js';
 
-export const finalizePaidOrder = async (order, { paymentId, signature }) => {
+export const finalizePaidOrder = async (order, { paymentId, signature, razorpayPayment = null }) => {
   if (order.paymentStatus === 'paid') {
     return order; // Prevent duplicate processing
+  }
+
+  // Pull email & mobile from Razorpay payment details if not provided upfront
+  if (razorpayPayment) {
+    if (!order.customerEmail && razorpayPayment.email) {
+      order.customerEmail = String(razorpayPayment.email).toLowerCase().trim();
+    }
+    if (!order.customerPhone && razorpayPayment.contact) {
+      order.customerPhone = String(razorpayPayment.contact).trim();
+    }
+    if ((!order.customerName || order.customerName === 'Guest Parent') && order.customerEmail) {
+      order.customerName = order.customerEmail.split('@')[0];
+    }
   }
 
   // Auto-generate or link customer account for guest orders
@@ -49,6 +63,8 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
   const backendUrl = process.env.BACKEND_URL || 'http://localhost:5000';
   const downloadLinks = [];
 
+  const effectiveEmail = order.customerEmail || `guest-${order.orderNumber.toLowerCase()}@colournest.in`;
+
   for (const item of order.products) {
     await Product.findByIdAndUpdate(item.product, { $inc: { salesCount: item.quantity || 1 } });
 
@@ -57,7 +73,7 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
       {
         $setOnInsert: {
           user: order.user || null,
-          customerEmail: order.customerEmail,
+          customerEmail: effectiveEmail,
           product: item.product,
           order: order._id,
           downloadCount: 0,
@@ -70,7 +86,7 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
       orderId: order._id,
       productId: item.product,
       userId: order.user,
-      email: order.customerEmail,
+      email: effectiveEmail,
       expiresInSec: 900,
     });
 
@@ -85,7 +101,7 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
     await Coupon.findOneAndUpdate({ code: order.couponCode }, { $inc: { usedCount: 1 } });
   }
 
-  if (!order.emailSent) {
+  if (!order.emailSent && order.customerEmail) {
     try {
       await sendOrderConfirmationEmail({ order, downloadLinks });
       order.emailSent = true;
@@ -105,9 +121,10 @@ export const createCheckoutOrder = async (req, res, next) => {
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: 'Your cart is empty' });
     }
-    if (!customerName || !customerEmail) {
-      return res.status(400).json({ success: false, message: 'Customer name and email are required' });
-    }
+
+    const resolvedName = (customerName || req.user?.name || '').trim() || 'Guest Parent';
+    const resolvedEmail = (customerEmail || req.user?.email || '').toLowerCase().trim();
+    const resolvedPhone = (customerPhone || req.user?.phone || '').trim();
 
     const productIds = items.map((i) => i.productId || i._id);
     const dbProducts = await Product.find({ _id: { $in: productIds }, published: true });
@@ -160,9 +177,9 @@ export const createCheckoutOrder = async (req, res, next) => {
     // Create preliminary Order in DB
     const order = await Order.create({
       user: req.user?._id || null,
-      customerName: customerName.trim(),
-      customerEmail: customerEmail.toLowerCase().trim(),
-      customerPhone: customerPhone || '',
+      customerName: resolvedName,
+      customerEmail: resolvedEmail,
+      customerPhone: resolvedPhone,
       billingCity: billingCity || '',
       billingState: billingState || '',
       products: orderProducts,
@@ -250,7 +267,8 @@ export const verifyPayment = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Payment signature verification failed' });
     }
 
-    await finalizePaidOrder(order, { paymentId, signature });
+    const rzpPayment = await fetchRazorpayPayment(paymentId);
+    await finalizePaidOrder(order, { paymentId, signature, razorpayPayment: rzpPayment });
 
     res.json({
       success: true,
@@ -282,7 +300,11 @@ export const razorpayWebhook = async (req, res) => {
       if (rzpOrderId) {
         const order = await Order.findOne({ razorpayOrderId: rzpOrderId });
         if (order && order.paymentStatus !== 'paid') {
-          await finalizePaidOrder(order, { paymentId, signature: 'webhook_verified' });
+          await finalizePaidOrder(order, {
+            paymentId,
+            signature: 'webhook_verified',
+            razorpayPayment: paymentEntity,
+          });
         }
       }
     } else if (event.event === 'payment.failed') {

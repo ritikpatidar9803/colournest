@@ -33,14 +33,14 @@ const orderSchema = new mongoose.Schema(
     },
     customerName: {
       type: String,
-      required: [true, 'Customer name is required'],
       trim: true,
+      default: 'Guest Parent',
     },
     customerEmail: {
       type: String,
-      required: [true, 'Customer email is required'],
       lowercase: true,
       trim: true,
+      default: '',
       index: true,
     },
     customerPhone: {
