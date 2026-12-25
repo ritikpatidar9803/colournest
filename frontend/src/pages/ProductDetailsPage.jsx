@@ -7,8 +7,6 @@ import {
   FileText,
   Printer,
   CheckCircle2,
-  Eye,
-  X,
   ArrowLeft,
   ShieldCheck,
 } from 'lucide-react';
@@ -24,7 +22,6 @@ export default function ProductDetailsPage() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState('');
-  const [previewModalOpen, setPreviewModalOpen] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -90,7 +87,7 @@ export default function ProductDetailsPage() {
     product.discountPrice !== undefined &&
     product.discountPrice < product.price;
   const effectivePrice = hasDiscount ? product.discountPrice : product.price;
-  const gallery = [product.coverImage, ...(product.previewImages || [])];
+  const gallery = [product.coverImage, ...(product.previewImages || []).slice(0, 2)];
 
   const handleBuyNow = () => {
     addToCart(product, 1);
@@ -112,15 +109,6 @@ export default function ProductDetailsPage() {
               alt={product.title}
               className="aspect-[4/5] w-full rounded-2xl object-cover"
             />
-            {product.previewImages?.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setPreviewModalOpen(true)}
-                className="absolute bottom-7 right-7 inline-flex items-center gap-2 rounded-full bg-brand-navy/90 px-4 py-2.5 text-xs font-bold text-white shadow-lg hover:bg-brand-purple transition"
-              >
-                <Eye className="h-4 w-4" /> Preview Sample Pages
-              </button>
-            )}
           </div>
 
           {gallery.length > 1 && (
@@ -248,34 +236,6 @@ export default function ProductDetailsPage() {
           </div>
         </div>
       </div>
-
-      {/* Sample Pages Preview Modal */}
-      {previewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-purple-100 pb-4">
-              <div>
-                <h3 className="font-display text-xl font-bold text-brand-navy">Sample Page Previews</h3>
-                <p className="text-xs text-gray-500">Preview watermarked pages before purchasing the full {product.pageCount}-page PDF.</p>
-              </div>
-              <button
-                onClick={() => setPreviewModalOpen(false)}
-                className="rounded-full p-2 hover:bg-purple-50"
-                aria-label="Close preview"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {product.previewImages.map((img, i) => (
-                <div key={i} className="overflow-hidden rounded-2xl border border-purple-100">
-                  <img src={resolveAssetUrl(img)} alt={`Sample page ${i + 1}`} className="w-full h-auto" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

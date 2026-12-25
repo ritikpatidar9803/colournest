@@ -364,7 +364,7 @@ export default function AdminProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-brand-navy mb-1">
-                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Preview Images
+                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Preview Images (Max 2)
                   </label>
                   <input
                     type="file"
