@@ -189,19 +189,19 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 sm:mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {AGE_CARDS.map((card) => (
               <Link
                 key={card.age}
                 to={`/shop?ageGroup=${card.age}`}
-                className={`group rounded-3xl border p-6 transition-all hover:-translate-y-1 hover:shadow-soft ${card.bg}`}
+                className={`group rounded-2xl sm:rounded-3xl border p-4 sm:p-6 transition-all hover:-translate-y-1 hover:shadow-soft ${card.bg}`}
               >
-                <div className="text-4xl">{card.emoji}</div>
-                <h3 className="mt-4 font-display text-xl font-bold text-brand-navy group-hover:text-brand-purple">
+                <div className="text-2xl sm:text-4xl">{card.emoji}</div>
+                <h3 className="mt-2.5 sm:mt-4 font-display text-base sm:text-xl font-bold text-brand-navy group-hover:text-brand-purple">
                   {card.label}
                 </h3>
-                <p className="mt-1 text-sm text-gray-600">{card.subtitle}</p>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-brand-purple">
+                <p className="mt-1 text-xs sm:text-sm text-gray-600 line-clamp-2">{card.subtitle}</p>
+                <span className="mt-3 sm:mt-4 inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-brand-purple">
                   Explore <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                 </span>
               </Link>
@@ -228,13 +228,13 @@ export default function HomePage() {
           </div>
 
           {loadingProducts ? (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-7 sm:mt-10 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {[...Array(4)].map((_, idx) => (
-                <div key={idx} className="h-96 animate-pulse rounded-3xl bg-purple-100/50" />
+                <div key={idx} className="h-64 sm:h-96 animate-pulse rounded-2xl sm:rounded-3xl bg-purple-100/50" />
               ))}
             </div>
           ) : (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-7 sm:mt-10 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {bestsellers.map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}
@@ -255,16 +255,21 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
-            {WHY_CHOOSE.map((item) => {
+          <div className="mt-8 sm:mt-12 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-5">
+            {WHY_CHOOSE.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="card-soft p-6 text-center flex flex-col items-center">
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${item.color}`}>
-                    <Icon className="h-6 w-6" />
+                <div
+                  key={item.title}
+                  className={`card-soft p-4 sm:p-6 text-center flex flex-col items-center ${
+                    idx === WHY_CHOOSE.length - 1 ? 'col-span-2 lg:col-span-1' : ''
+                  }`}
+                >
+                  <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl ${item.color}`}>
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-brand-navy">{item.title}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-gray-600">{item.desc}</p>
+                  <h3 className="mt-3 sm:mt-4 font-display text-sm sm:text-lg font-bold text-brand-navy">{item.title}</h3>
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-xs leading-relaxed text-gray-600">{item.desc}</p>
                 </div>
               );
             })}
@@ -280,14 +285,14 @@ export default function HomePage() {
             <p className="mt-2 text-gray-600">From checkout to crayons in under 2 minutes.</p>
           </div>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 sm:mt-12 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {HOW_IT_WORKS.map((step) => (
-              <div key={step.step} className="card-soft relative p-6">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-yellow font-display text-base font-bold text-brand-navy">
+              <div key={step.step} className="card-soft relative p-4 sm:p-6">
+                <span className="inline-flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl sm:rounded-2xl bg-brand-yellow font-display text-xs sm:text-base font-bold text-brand-navy">
                   {step.step}
                 </span>
-                <h3 className="mt-4 font-display text-lg font-bold text-brand-navy">{step.title}</h3>
-                <p className="mt-1.5 text-sm text-gray-600">{step.desc}</p>
+                <h3 className="mt-3 sm:mt-4 font-display text-sm sm:text-lg font-bold text-brand-navy">{step.title}</h3>
+                <p className="mt-1 text-xs sm:text-sm text-gray-600">{step.desc}</p>
               </div>
             ))}
           </div>
@@ -305,9 +310,9 @@ export default function HomePage() {
               <p className="mt-2 text-gray-600">Trusted by thousands of families for daily creative play.</p>
             </div>
 
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
+            <div className="mt-8 sm:mt-10 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 md:pb-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible">
               {settings.testimonials.map((t, idx) => (
-                <div key={idx} className="card-soft p-6 flex flex-col justify-between">
+                <div key={idx} className="card-soft snap-start shrink-0 w-[82%] sm:w-[60%] md:w-auto p-5 sm:p-6 flex flex-col justify-between">
                   <div>
                     <div className="flex gap-1 text-amber-400">
                       {[...Array(t.rating || 5)].map((_, s) => (

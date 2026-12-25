@@ -223,9 +223,9 @@ export default function ShopPage() {
           </div>
 
           {loading ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
               {[...Array(6)].map((_, idx) => (
-                <div key={idx} className="h-96 animate-pulse rounded-3xl bg-purple-100/50" />
+                <div key={idx} className="h-64 sm:h-96 animate-pulse rounded-2xl sm:rounded-3xl bg-purple-100/50" />
               ))}
             </div>
           ) : products.length === 0 ? (
@@ -238,7 +238,7 @@ export default function ShopPage() {
               </button>
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
               {products.map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}

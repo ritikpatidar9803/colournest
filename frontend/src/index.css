@@ -3,19 +3,28 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  html, body {
     scroll-behavior: smooth;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     font-size: 15px;
     background-color: #FFFCF7;
     color: #25233A;
+    overflow-x: hidden;
+    max-width: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   @media (min-width: 640px) {
-    html {
+    html, body {
       font-size: 16px;
+    }
+  }
+
+  /* Prevent iOS/mobile auto-zoom when focusing inputs */
+  @media (max-width: 639px) {
+    input, textarea, select {
+      font-size: 16px !important;
     }
   }
 
