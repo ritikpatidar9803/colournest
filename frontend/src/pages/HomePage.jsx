@@ -144,10 +144,10 @@ export default function HomePage() {
               <span className="inline-flex items-center gap-2 rounded-full bg-brand-yellowLight px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-brand-navy">
                 ✨ Printable PDF E-Books for Ages 2–6
               </span>
-              <h1 className="mt-4 sm:mt-5 font-display text-3xl font-bold leading-tight text-brand-navy sm:text-5xl lg:text-6xl">
+              <h1 className="mt-4 sm:mt-5 heading-hero">
                 {settings.heroHeading || 'Little Hands, Big Creativity!'}
               </h1>
-              <p className="mt-3.5 sm:mt-5 mx-auto lg:mx-0 max-w-xl text-sm sm:text-lg leading-relaxed text-gray-600">
+              <p className="mt-3.5 sm:mt-5 mx-auto lg:mx-0 max-w-xl text-lead">
                 {settings.heroSubheading ||
                   'Discover fun-filled colouring books and printable activities designed to make learning exciting for little ones.'}
               </p>
@@ -183,8 +183,8 @@ export default function HomePage() {
       <section className="py-14 bg-white/70 border-y border-purple-100/70">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="font-display text-3xl font-bold text-brand-navy sm:text-4xl">Shop by Age Group</h2>
-            <p className="mt-2 text-gray-600">
+            <h2 className="heading-section">Shop by Age Group</h2>
+            <p className="mt-2 text-sm sm:text-base text-gray-600">
               Every child learns at their own pace. Pick books tailored to your little one’s stage.
             </p>
           </div>
@@ -218,7 +218,7 @@ export default function HomePage() {
               <span className="text-xs font-extrabold uppercase tracking-wider text-brand-purple">
                 Parent Favourites
               </span>
-              <h2 className="mt-1 font-display text-3xl font-bold text-brand-navy sm:text-4xl">
+              <h2 className="mt-1 heading-section">
                 Bestselling E-Books
               </h2>
             </div>
@@ -247,7 +247,7 @@ export default function HomePage() {
       <section className="py-16 bg-gradient-to-b from-brand-purpleLight/35 to-brand-bg">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="font-display text-3xl font-bold text-brand-navy sm:text-4xl">
+            <h2 className="heading-section">
               Why Parents Love ColourNest
             </h2>
             <p className="mt-2 text-gray-600">
@@ -276,7 +276,7 @@ export default function HomePage() {
       <section className="py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="font-display text-3xl font-bold text-brand-navy sm:text-4xl">How It Works</h2>
+            <h2 className="heading-section">How It Works</h2>
             <p className="mt-2 text-gray-600">From checkout to crayons in under 2 minutes.</p>
           </div>
 
@@ -299,7 +299,7 @@ export default function HomePage() {
         <section className="py-16 bg-white/80 border-y border-purple-100/70">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto">
-              <h2 className="font-display text-3xl font-bold text-brand-navy sm:text-4xl">
+              <h2 className="heading-section">
                 Happy Parents Across India
               </h2>
               <p className="mt-2 text-gray-600">Trusted by thousands of families for daily creative play.</p>
@@ -334,7 +334,7 @@ export default function HomePage() {
         <section className="py-16 sm:py-20">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div className="text-center">
-              <h2 className="font-display text-3xl font-bold text-brand-navy sm:text-4xl">
+              <h2 className="heading-section">
                 Frequently Asked Questions
               </h2>
               <p className="mt-2 text-gray-600">Everything you need to know about our printable PDF books.</p>

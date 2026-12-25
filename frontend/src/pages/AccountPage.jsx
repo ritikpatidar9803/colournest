@@ -59,7 +59,7 @@ export default function AccountPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-purple-100">
         <div>
-          <h1 className="font-display text-3xl font-bold text-brand-navy">Hello, {user?.name}!</h1>
+          <h1 className="heading-page">Hello, {user?.name}!</h1>
           <p className="text-sm text-gray-600">{user?.email}</p>
         </div>
         <button onClick={handleLogout} className="btn-secondary text-rose-600 border-rose-200 hover:bg-rose-50 w-fit">

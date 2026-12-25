@@ -140,7 +140,7 @@ export default function ProductDetailsPage() {
             </span>
           </div>
 
-          <h1 className="mt-4 font-display text-3xl sm:text-4xl font-bold text-brand-navy leading-tight">
+          <h1 className="mt-4 heading-page">
             {product.title}
           </h1>
 

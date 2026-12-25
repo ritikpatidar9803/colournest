@@ -1,6 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Tag, CheckCircle2, ShieldCheck, X, CreditCard, Smartphone } from 'lucide-react';
+import {
+  Lock,
+  Tag,
+  CheckCircle2,
+  ShieldCheck,
+  X,
+  CreditCard,
+  Smartphone,
+  ChevronDown,
+  ShoppingBag,
+  Sparkles,
+} from 'lucide-react';
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +33,7 @@ export default function CheckoutPage() {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(true);
 
   // Demo Razorpay modal state (active when Razorpay keys are placeholders)
   const [demoModal, setDemoModal] = useState(null);
@@ -45,8 +57,9 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <h1 className="font-display text-3xl font-bold">No items in checkout</h1>
-        <p className="mt-2 text-gray-600">Add a printable colouring e-book to your cart first.</p>
+        <ShoppingBag className="mx-auto h-12 w-12 text-brand-purple/60" />
+        <h1 className="mt-4 heading-page">No items in checkout</h1>
+        <p className="mt-2 text-sm text-gray-600">Add a printable colouring e-book to your cart first.</p>
         <Link to="/shop" className="btn-primary mt-6">
           Explore E-Books
         </Link>
@@ -101,7 +114,6 @@ export default function CheckoutPage() {
       });
 
       if (data.isDemoMode || !window.Razorpay) {
-        // Open Sandbox Razorpay Modal for end-to-end testing without live keys
         setDemoModal(data);
         setProcessing(false);
         return;
@@ -145,165 +157,253 @@ export default function CheckoutPage() {
     }
   };
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="font-display text-3xl font-bold text-brand-navy">Secure Checkout</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        Instant digital PDF delivery — no shipping address or courier fees required.
-      </p>
+  const OrderSummaryContent = (
+    <div className="space-y-4">
+      <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+        {items.map((item) => (
+          <div key={item._id} className="flex items-center gap-3">
+            <img
+              src={resolveAssetUrl(item.coverImage)}
+              alt={item.title}
+              className="h-14 w-11 rounded-xl object-cover bg-purple-50 border border-purple-100 shrink-0"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="truncate text-sm font-bold text-brand-navy">{item.title}</div>
+              <div className="text-xs text-gray-500">
+                Qty: {item.quantity} &bull; Instant PDF
+              </div>
+            </div>
+            <div className="text-sm font-extrabold text-brand-navy">
+              ₹{(item.effectivePrice || item.price) * item.quantity}
+            </div>
+          </div>
+        ))}
+      </div>
 
-      <form onSubmit={handleCheckoutSubmit} className="mt-8 grid gap-8 lg:grid-cols-3">
-        {/* Billing & Email */}
-        <div className="lg:col-span-2 card-soft p-6 sm:p-8 space-y-5">
-          <h2 className="font-display text-xl font-bold">Parent / Billing Details</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-1.5">Full Name *</label>
-              <input
-                type="text"
-                required
-                value={form.customerName}
-                onChange={(e) => setForm({ ...form, customerName: e.target.value })}
-                placeholder="e.g. Priya Sharma"
-                className="w-full rounded-2xl border border-purple-200 px-4 py-3 text-sm focus:border-brand-purple focus:outline-none"
-              />
+      {/* Coupon Box */}
+      <div className="border-t border-purple-100 pt-4">
+        <label className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1.5 mb-2">
+          <Tag className="h-3.5 w-3.5 text-brand-purple" /> Promo / Coupon Code
+        </label>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={couponInput}
+            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+            placeholder="Enter code (e.g. WELCOME20)"
+            className="flex-1 rounded-xl border border-purple-200 bg-white px-3.5 py-2.5 text-base sm:text-sm uppercase focus:border-brand-purple focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleApplyCoupon}
+            className="rounded-xl bg-brand-purpleLight px-4 py-2.5 text-xs font-extrabold text-brand-purple hover:bg-brand-purple hover:text-white transition shrink-0"
+          >
+            Apply
+          </button>
+        </div>
+        {couponError && <p className="mt-1.5 text-xs font-medium text-rose-600">{couponError}</p>}
+        {appliedCoupon && (
+          <p className="mt-1.5 flex items-center gap-1 text-xs font-bold text-emerald-600">
+            <CheckCircle2 className="h-3.5 w-3.5" /> {appliedCoupon.code} applied (-₹{appliedCoupon.discountAmount})
+          </p>
+        )}
+      </div>
+
+      {/* Price Breakdown */}
+      <div className="border-t border-purple-100 pt-4 space-y-2 text-sm">
+        <div className="flex justify-between text-gray-600">
+          <span>Subtotal</span>
+          <span className="font-semibold text-brand-navy">₹{subtotal}</span>
+        </div>
+        {discountAmount > 0 && (
+          <div className="flex justify-between text-emerald-600 font-semibold">
+            <span>Coupon Discount</span>
+            <span>-₹{discountAmount}</span>
+          </div>
+        )}
+        <div className="flex justify-between text-gray-600">
+          <span>Digital Delivery</span>
+          <span className="font-bold text-emerald-600">FREE (₹0)</span>
+        </div>
+        <div className="border-t border-purple-100 pt-3 flex justify-between items-baseline">
+          <span className="text-base font-bold text-brand-navy">Total Payable</span>
+          <span className="text-2xl font-extrabold text-brand-purple">₹{finalTotal}</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:py-10 sm:px-6 lg:px-8">
+      {/* Header & Stepper */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-purple-100">
+        <div>
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-purple">
+            <Lock className="h-3.5 w-3.5" /> 256-Bit Encrypted Checkout
+          </div>
+          <h1 className="mt-1 heading-page">Secure Checkout</h1>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span className="rounded-full bg-brand-purple px-3 py-1 text-white">1. Details</span>
+          <span className="text-gray-300">→</span>
+          <span className="rounded-full bg-brand-purpleLight px-3 py-1 text-brand-purple">2. Razorpay</span>
+          <span className="text-gray-300">→</span>
+          <span className="rounded-full bg-purple-50 px-3 py-1 text-gray-500">3. Instant PDF</span>
+        </div>
+      </div>
+
+      {/* Mobile Collapsible Order Summary */}
+      <div className="mt-5 lg:hidden card-soft overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setMobileSummaryOpen((o) => !o)}
+          className="flex w-full items-center justify-between bg-brand-purpleLight/40 px-4 py-3.5 text-left"
+        >
+          <span className="flex items-center gap-2 text-sm font-bold text-brand-navy">
+            <ShoppingBag className="h-4 w-4 text-brand-purple" />
+            Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})
+            <ChevronDown className={`h-4 w-4 text-brand-purple transition-transform ${mobileSummaryOpen ? 'rotate-180' : ''}`} />
+          </span>
+          <span className="text-lg font-extrabold text-brand-purple">₹{finalTotal}</span>
+        </button>
+        {mobileSummaryOpen && <div className="p-4">{OrderSummaryContent}</div>}
+      </div>
+
+      <form id="checkout-form" onSubmit={handleCheckoutSubmit} className="mt-6 lg:mt-8 grid gap-6 lg:gap-8 lg:grid-cols-12">
+        {/* Left: Parent / Billing Details */}
+        <div className="lg:col-span-7 space-y-5">
+          <div className="card-soft p-5 sm:p-8 space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl font-bold text-brand-navy">Parent &amp; Delivery Details</h2>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                No Shipping Needed
+              </span>
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-1.5">
-                Email Address * (For PDF Delivery)
-              </label>
-              <input
-                type="email"
-                required
-                value={form.customerEmail}
-                onChange={(e) => setForm({ ...form, customerEmail: e.target.value })}
-                placeholder="you@example.com"
-                className="w-full rounded-2xl border border-purple-200 px-4 py-3 text-sm focus:border-brand-purple focus:outline-none"
-              />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.customerName}
+                  onChange={(e) => setForm({ ...form, customerName: e.target.value })}
+                  placeholder="e.g. Priya Sharma"
+                  className="input-premium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
+                  Email Address * (PDF Delivery)
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={form.customerEmail}
+                  onChange={(e) => setForm({ ...form, customerEmail: e.target.value })}
+                  placeholder="you@example.com"
+                  className="input-premium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
+                  Mobile / WhatsApp *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={form.customerPhone}
+                  onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                  placeholder="+91 98765 43210"
+                  className="input-premium"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
+                  City (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.billingCity}
+                  onChange={(e) => setForm({ ...form, billingCity: e.target.value })}
+                  placeholder="Mumbai / Bengaluru / Delhi / Ratlam"
+                  className="input-premium"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-1.5">
-                Mobile / WhatsApp Number *
-              </label>
-              <input
-                type="tel"
-                required
-                value={form.customerPhone}
-                onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
-                placeholder="+91 98765 43210"
-                className="w-full rounded-2xl border border-purple-200 px-4 py-3 text-sm focus:border-brand-purple focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-1.5">City</label>
-              <input
-                type="text"
-                value={form.billingCity}
-                onChange={(e) => setForm({ ...form, billingCity: e.target.value })}
-                placeholder="Bengaluru / Mumbai / Delhi"
-                className="w-full rounded-2xl border border-purple-200 px-4 py-3 text-sm focus:border-brand-purple focus:outline-none"
-              />
+
+            {/* Trust / Digital Notice */}
+            <div className="rounded-2xl border border-purple-100 bg-brand-purpleLight/35 p-4 text-xs leading-relaxed text-gray-700 flex items-start gap-3">
+              <ShieldCheck className="h-5 w-5 text-brand-purple shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-brand-navy">Instant Digital Access:</strong> Your printable PDF e-books unlock
+                immediately after payment and are saved to your ColourNest account. By paying, you agree to our{' '}
+                <Link to="/refund-policy" className="font-semibold text-brand-purple underline">
+                  Refund Policy
+                </Link>{' '}
+                &amp;{' '}
+                <Link to="/terms-and-conditions" className="font-semibold text-brand-purple underline">
+                  Terms
+                </Link>
+                .
+              </div>
             </div>
           </div>
 
-          <div className="rounded-2xl bg-brand-purpleLight/40 p-4 text-xs text-gray-700 flex items-start gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-brand-purple shrink-0" />
-            <span>
-              <strong>Digital Product Terms:</strong> Upon payment, your printable PDFs will unlock immediately. By
-              completing this purchase, you agree to our{' '}
-              <Link to="/refund-policy" className="text-brand-purple underline">
-                Refund Policy
-              </Link>{' '}
-              and{' '}
-              <Link to="/terms-and-conditions" className="text-brand-purple underline">
-                Terms
-              </Link>
-              .
-            </span>
+          {/* Payment Methods Preview */}
+          <div className="card-soft p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-brand-navy">
+              <Sparkles className="h-4 w-4 text-brand-purple" /> Accepted Payment Methods
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold text-gray-600">
+              <span className="rounded-lg bg-purple-50 px-2.5 py-1">UPI / GPay</span>
+              <span className="rounded-lg bg-purple-50 px-2.5 py-1">PhonePe</span>
+              <span className="rounded-lg bg-purple-50 px-2.5 py-1">Cards</span>
+              <span className="rounded-lg bg-purple-50 px-2.5 py-1">NetBanking</span>
+            </div>
           </div>
         </div>
 
-        {/* Order Summary + Coupon */}
-        <div className="card-soft h-fit p-6 space-y-5">
-          <h2 className="font-display text-xl font-bold">Order Summary</h2>
+        {/* Right: Desktop Sticky Order Summary */}
+        <div className="hidden lg:block lg:col-span-5">
+          <div className="card-soft sticky top-28 p-6 space-y-5">
+            <h2 className="font-display text-xl font-bold text-brand-navy">Order Summary</h2>
+            {OrderSummaryContent}
 
-          <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
-            {items.map((item) => (
-              <div key={item._id} className="flex items-center gap-3 text-sm">
-                <img
-                  src={resolveAssetUrl(item.coverImage)}
-                  alt={item.title}
-                  className="h-12 w-10 rounded-lg object-cover bg-purple-50"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="truncate font-bold text-brand-navy">{item.title}</div>
-                  <div className="text-xs text-gray-500">Qty: {item.quantity}</div>
-                </div>
-                <div className="font-bold">₹{(item.effectivePrice || item.price) * item.quantity}</div>
-              </div>
-            ))}
+            <button type="submit" disabled={processing} className="btn-primary w-full py-3.5 text-base">
+              <Lock className="h-4 w-4" />
+              {processing ? 'Creating Order...' : `Pay ₹${finalTotal} Securely`}
+            </button>
+            <p className="text-center text-[11px] text-gray-400">
+              Powered by Razorpay &bull; Instant PDF Download
+            </p>
           </div>
-
-          {/* Coupon Box */}
-          <div className="border-t border-purple-100 pt-4">
-            <label className="text-xs font-bold uppercase text-gray-500 flex items-center gap-1 mb-2">
-              <Tag className="h-3.5 w-3.5 text-brand-purple" /> Have a Coupon Code?
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={couponInput}
-                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                placeholder="e.g. WELCOME20"
-                className="flex-1 rounded-xl border border-purple-200 px-3 py-2 text-sm uppercase focus:border-brand-purple focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleApplyCoupon}
-                className="rounded-xl bg-brand-purpleLight px-4 py-2 text-xs font-bold text-brand-purple hover:bg-brand-purple hover:text-white transition"
-              >
-                Apply
-              </button>
-            </div>
-            {couponError && <p className="mt-1.5 text-xs font-medium text-rose-600">{couponError}</p>}
-            {appliedCoupon && (
-              <p className="mt-1.5 flex items-center gap-1 text-xs font-bold text-emerald-600">
-                <CheckCircle2 className="h-3.5 w-3.5" /> {appliedCoupon.code} applied (-₹{appliedCoupon.discountAmount})
-              </p>
-            )}
-          </div>
-
-          {/* Totals */}
-          <div className="border-t border-purple-100 pt-4 space-y-2 text-sm">
-            <div className="flex justify-between text-gray-600">
-              <span>Subtotal</span>
-              <span>₹{subtotal}</span>
-            </div>
-            {discountAmount > 0 && (
-              <div className="flex justify-between text-emerald-600 font-semibold">
-                <span>Coupon Discount</span>
-                <span>-₹{discountAmount}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-gray-600">
-              <span>Shipping</span>
-              <span className="font-bold text-emerald-600">₹0 (Instant PDF)</span>
-            </div>
-            <div className="border-t border-purple-100 pt-3 flex justify-between text-lg font-extrabold text-brand-navy">
-              <span>Total Payable</span>
-              <span>₹{finalTotal}</span>
-            </div>
-          </div>
-
-          <button type="submit" disabled={processing} className="btn-primary w-full py-3.5 text-base">
-            <Lock className="h-4 w-4" />
-            {processing ? 'Creating Order...' : `Pay ₹${finalTotal} with Razorpay`}
-          </button>
-          <p className="text-center text-[11px] text-gray-400">
-            100% Secure Payment &bull; UPI, GPay, PhonePe, Cards &amp; NetBanking
-          </p>
         </div>
       </form>
+
+      {/* Mobile Sticky Bottom Pay Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-purple-100 bg-white/95 backdrop-blur-md px-4 py-3 shadow-[0_-8px_24px_rgba(37,35,58,0.08)]">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-4">
+          <div>
+            <div className="text-[11px] font-bold uppercase text-gray-400">Total Payable</div>
+            <div className="text-xl font-extrabold text-brand-navy leading-tight">₹{finalTotal}</div>
+          </div>
+          <button
+            type="submit"
+            form="checkout-form"
+            disabled={processing}
+            className="btn-primary flex-1 py-3.5 text-sm font-extrabold"
+          >
+            <Lock className="h-4 w-4" />
+            {processing ? 'Processing...' : `Pay ₹${finalTotal} Now`}
+          </button>
+        </div>
+      </div>
 
       {/* Sandbox / Demo Razorpay Modal */}
       {demoModal && (
@@ -322,11 +422,11 @@ export default function CheckoutPage() {
             </div>
 
             <div className="mt-4 rounded-2xl bg-brand-purpleLight/50 p-4 flex justify-between items-center">
-              <div>
+              <div className="min-w-0 pr-2">
                 <div className="text-xs text-gray-500">Order #{demoModal.orderNumber}</div>
-                <div className="text-sm font-bold text-brand-navy">{form.customerEmail}</div>
+                <div className="truncate text-sm font-bold text-brand-navy">{form.customerEmail}</div>
               </div>
-              <div className="text-2xl font-extrabold text-brand-purple">₹{finalTotal}</div>
+              <div className="text-2xl font-extrabold text-brand-purple shrink-0">₹{finalTotal}</div>
             </div>
 
             <div className="mt-5 space-y-2.5">
