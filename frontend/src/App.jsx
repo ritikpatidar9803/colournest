@@ -8,6 +8,7 @@ import { initAnalytics } from './utils/seo';
 import MainLayout from './layouts/MainLayout';
 import AdminLayout from './layouts/AdminLayout';
 import ProtectedRoute from './components/ProtectedRoute';
+import ScrollToTop from './components/ScrollToTop';
 
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
@@ -39,6 +40,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <SettingsProvider>
           <CartProvider>

@@ -2,17 +2,17 @@ import { motion } from 'framer-motion';
 
 export default function HeroIllustration() {
   return (
-    <div className="relative mx-auto w-full max-w-lg select-none">
+    <div className="relative mx-auto w-full max-w-[340px] sm:max-w-lg select-none">
       {/* Soft pastel blobs */}
-      <div className="absolute -top-6 -left-6 h-56 w-56 rounded-full bg-brand-pink/35 blur-2xl" />
-      <div className="absolute -bottom-8 -right-4 h-60 w-60 rounded-full bg-brand-yellow/60 blur-2xl" />
-      <div className="absolute top-12 right-8 h-40 w-40 rounded-full bg-brand-purple/20 blur-xl" />
+      <div className="absolute -top-4 -left-4 h-36 w-36 sm:h-56 sm:w-56 rounded-full bg-brand-pink/35 blur-2xl" />
+      <div className="absolute -bottom-6 -right-3 h-40 w-40 sm:h-60 sm:w-60 rounded-full bg-brand-yellow/60 blur-2xl" />
+      <div className="absolute top-10 right-6 h-28 w-28 sm:h-40 sm:w-40 rounded-full bg-brand-purple/20 blur-xl" />
 
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="relative rounded-[2.2rem] bg-white/90 p-5 shadow-soft border border-purple-100 backdrop-blur-sm"
+        className="relative rounded-[1.75rem] sm:rounded-[2.2rem] bg-white/90 p-3 sm:p-5 shadow-soft border border-purple-100 backdrop-blur-sm"
       >
         <svg viewBox="0 0 540 420" className="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
           {/* Background soft card */}

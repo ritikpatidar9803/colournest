@@ -100,7 +100,7 @@ const productSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-productSchema.pre('save', async function (next) {
+productSchema.pre('save', async function () {
   if (this.isModified('title') || !this.slug) {
     let baseSlug = slugify(this.title, { lower: true, strict: true });
     let slug = baseSlug;
@@ -110,7 +110,6 @@ productSchema.pre('save', async function (next) {
     }
     this.slug = slug;
   }
-  next();
 });
 
 productSchema.virtual('effectivePrice').get(function () {

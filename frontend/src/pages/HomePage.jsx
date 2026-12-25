@@ -132,43 +132,44 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-10 pb-16 sm:pt-14 sm:pb-24">
+      <section className="relative overflow-hidden pt-6 pb-12 sm:pt-14 sm:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
+          <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-2">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
+              className="text-center lg:text-left"
             >
-              <span className="inline-flex items-center gap-2 rounded-full bg-brand-yellowLight px-4 py-1.5 text-xs font-extrabold uppercase tracking-wide text-brand-navy">
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand-yellowLight px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-brand-navy">
                 ✨ Printable PDF E-Books for Ages 2–6
               </span>
-              <h1 className="mt-5 font-display text-4xl font-bold leading-tight text-brand-navy sm:text-5xl lg:text-6xl">
+              <h1 className="mt-4 sm:mt-5 font-display text-3xl font-bold leading-tight text-brand-navy sm:text-5xl lg:text-6xl">
                 {settings.heroHeading || 'Little Hands, Big Creativity!'}
               </h1>
-              <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-gray-600">
+              <p className="mt-3.5 sm:mt-5 mx-auto lg:mx-0 max-w-xl text-sm sm:text-lg leading-relaxed text-gray-600">
                 {settings.heroSubheading ||
                   'Discover fun-filled colouring books and printable activities designed to make learning exciting for little ones.'}
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3.5">
-                <Link to="/shop" className="btn-primary text-base px-7 py-3.5">
+              <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
+                <Link to="/shop" className="btn-primary text-sm sm:text-base px-6 py-3.5 justify-center">
                   Explore E-Books <ArrowRight className="h-4 w-4" />
                 </Link>
-                <a href="#bestsellers" className="btn-secondary text-base px-7 py-3.5">
+                <a href="#bestsellers" className="btn-secondary text-sm sm:text-base px-6 py-3.5 justify-center">
                   Browse Bestsellers
                 </a>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-6 text-xs sm:text-sm font-semibold text-gray-600">
+              <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold text-gray-600">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-brand-purple" /> Instant PDF Download
+                  <CheckCircle2 className="h-4 w-4 text-brand-purple shrink-0" /> Instant PDF Download
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-brand-purple" /> Starting at ₹19
+                  <CheckCircle2 className="h-4 w-4 text-brand-purple shrink-0" /> Affordable Prices
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-brand-purple" /> Print Unlimited Times
+                  <CheckCircle2 className="h-4 w-4 text-brand-purple shrink-0" /> Print Unlimited Times
                 </span>
               </div>
             </motion.div>

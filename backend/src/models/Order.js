@@ -102,13 +102,12 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-orderSchema.pre('save', function (next) {
+orderSchema.pre('save', function () {
   if (!this.orderNumber) {
     const rand = Math.floor(1000 + Math.random() * 9000);
     const datePart = new Date().toISOString().slice(2, 10).replace(/-/g, '');
     this.orderNumber = `CN-${datePart}-${rand}`;
   }
-  next();
 });
 
 const Order = mongoose.model('Order', orderSchema);

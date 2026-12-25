@@ -5,7 +5,7 @@ import Toast from '../components/Toast';
 
 export default function MainLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-brand-bg">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-brand-bg">
       <Navbar />
       <main className="flex-1">
         <Outlet />

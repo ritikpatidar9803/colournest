@@ -46,6 +46,9 @@ export const register = async (req, res, next) => {
   }
 };
 
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCK_TIME_MS = 15 * 60 * 1000; // 15 minutes
+
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -53,9 +56,50 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Valid email and password are required' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
-    if (!user || !(await user.matchPassword(password))) {
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
+    if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    // Check if account is temporarily locked
+    if (user.lockUntil && user.lockUntil > Date.now()) {
+      const minsLeft = Math.ceil((user.lockUntil - Date.now()) / 60000);
+      return res.status(429).json({
+        success: false,
+        locked: true,
+        attemptsRemaining: 0,
+        message: `Too many failed login attempts. Account locked for ${minsLeft} minute(s). Please try again later or reset your password.`,
+      });
+    }
+
+    const isMatch = await user.matchPassword(password);
+    if (!isMatch) {
+      const nextAttempts = (user.lockUntil && user.lockUntil <= Date.now() ? 0 : user.failedLoginAttempts || 0) + 1;
+      user.failedLoginAttempts = nextAttempts;
+      if (nextAttempts >= MAX_LOGIN_ATTEMPTS) {
+        user.lockUntil = new Date(Date.now() + LOCK_TIME_MS);
+        await user.save({ validateBeforeSave: false });
+        return res.status(429).json({
+          success: false,
+          locked: true,
+          attemptsRemaining: 0,
+          message: 'Too many failed login attempts. Account locked for 15 minutes. Please reset your password or try later.',
+        });
+      }
+      await user.save({ validateBeforeSave: false });
+      const remaining = MAX_LOGIN_ATTEMPTS - nextAttempts;
+      return res.status(401).json({
+        success: false,
+        attemptsRemaining: remaining,
+        message: `Invalid email or password. ${remaining} attempt(s) remaining before temporary lockout.`,
+      });
+    }
+
+    // Reset login attempts on success
+    if (user.failedLoginAttempts > 0 || user.lockUntil) {
+      user.failedLoginAttempts = 0;
+      user.lockUntil = null;
+      await user.save({ validateBeforeSave: false });
     }
 
     const token = signToken(user._id);
@@ -102,7 +146,7 @@ export const forgotPassword = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
     if (!user) {
       // Return generic success to avoid email enumeration
       return res.json({
@@ -114,7 +158,7 @@ export const forgotPassword = async (req, res, next) => {
     const resetToken = user.getResetPasswordToken();
     await user.save({ validateBeforeSave: false });
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const frontendUrl = (process.env.FRONTEND_URL || req.headers.origin || 'http://localhost:5173').replace(/\/$/, '');
     const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
     await sendPasswordResetEmail({ user, resetUrl });
@@ -150,6 +194,8 @@ export const resetPassword = async (req, res, next) => {
     user.password = password;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
+    user.failedLoginAttempts = 0;
+    user.lockUntil = null;
     await user.save();
 
     res.json({ success: true, message: 'Password reset successful! You can now log in.' });

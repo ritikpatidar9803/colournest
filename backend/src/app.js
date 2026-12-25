@@ -26,6 +26,9 @@ const BUNDLED_UPLOAD_DIR = path.resolve(__dirname, '../../uploads');
 
 const app = express();
 
+// Trust Vercel / Render reverse proxy for accurate client IP in rate-limiters
+app.set('trust proxy', 1);
+
 // Security headers
 app.use(
   helmet({

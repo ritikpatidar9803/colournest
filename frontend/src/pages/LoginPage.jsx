@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { LogIn, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { usePageMeta } from '../utils/seo';
@@ -14,31 +14,42 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
   usePageMeta({ title: 'Login | ColourNest.in' });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
     setLoading(true);
     try {
       const user = await login(email, password);
       showToast(`Welcome back, ${user.name}!`);
       navigate(user.role === 'admin' && from === '/account' ? '/admin' : from, { replace: true });
     } catch (err) {
-      showToast(err.response?.data?.message || 'Login failed', 'error');
+      const msg = err.response?.data?.message || 'Login failed';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14">
-      <div className="card-soft p-8">
+    <div className="mx-auto max-w-md px-4 py-10 sm:py-14">
+      <div className="card-soft p-6 sm:p-8">
         <div className="text-center">
           <h1 className="font-display text-3xl font-bold text-brand-navy">Welcome Back!</h1>
           <p className="mt-1 text-sm text-gray-600">Sign in to access your purchased e-books &amp; downloads.</p>
         </div>
+
+        {errorMsg && (
+          <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm font-semibold text-rose-700">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
