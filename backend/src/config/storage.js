@@ -85,6 +85,7 @@ export const savePrivatePdf = async (bufferOrPath, originalName) => {
           resource_type: 'raw',
           folder: 'colournest/private-pdfs',
           public_id: safeName.replace(/\.pdf$/i, ''),
+          format: 'pdf',
           type: 'authenticated',
         },
         (err, res) => (err ? reject(err) : resolve(res))
@@ -126,11 +127,19 @@ export const deletePrivatePdf = async (storageKey, provider = getProvider()) => 
   }
 };
 
+const getTokenSecret = () => {
+  const secret = process.env.DOWNLOAD_TOKEN_SECRET || process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('DOWNLOAD_TOKEN_SECRET or JWT_SECRET must be configured');
+  }
+  return secret;
+};
+
 /**
  * Create a short-lived HMAC-signed download token (valid for 15 minutes by default).
  */
 export const createSignedDownloadToken = ({ orderId, productId, userId, email, expiresInSec = 900 }) => {
-  const secret = process.env.DOWNLOAD_TOKEN_SECRET || process.env.JWT_SECRET || 'fallback_secret';
+  const secret = getTokenSecret();
   const payload = {
     orderId: String(orderId),
     productId: String(productId),
@@ -145,7 +154,7 @@ export const createSignedDownloadToken = ({ orderId, productId, userId, email, e
 
 export const verifySignedDownloadToken = (token) => {
   if (!token || !token.includes('.')) return null;
-  const secret = process.env.DOWNLOAD_TOKEN_SECRET || process.env.JWT_SECRET || 'fallback_secret';
+  const secret = getTokenSecret();
   const [encoded, sig] = token.split('.');
   const expectedSig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
   const sigBuf = Buffer.from(sig);
@@ -162,6 +171,27 @@ export const verifySignedDownloadToken = (token) => {
   } catch {
     return null;
   }
+};
+
+/**
+ * Create a short-lived signed receipt access token for guest Order Success page (valid 1 hour).
+ */
+export const createOrderAccessToken = (orderId, expiresInSec = 3600) => {
+  const secret = getTokenSecret();
+  const payload = {
+    orderId: String(orderId),
+    scope: 'order_receipt',
+    exp: Math.floor(Date.now() / 1000) + expiresInSec,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+};
+
+export const verifyOrderAccessToken = (token, expectedOrderId) => {
+  const payload = verifySignedDownloadToken(token);
+  if (!payload || payload.scope !== 'order_receipt') return false;
+  return String(payload.orderId) === String(expectedOrderId);
 };
 
 /**
@@ -188,6 +218,7 @@ export const resolvePrivatePdfAccess = async (pdfFile) => {
     const url = cloudinary.utils.private_download_url(key, 'pdf', {
       resource_type: 'raw',
       type: 'authenticated',
+      attachment: true,
       expires_at: Math.floor(Date.now() / 1000) + 300,
     });
     return { type: 'redirect', url };

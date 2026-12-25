@@ -79,7 +79,8 @@ export default function CheckoutPage() {
       if (data.success) {
         clearCart();
         showToast('Payment successful! Unlocking your PDFs...');
-        navigate(`/order-success/${data.orderId}`);
+        const accessParam = data.orderAccessToken ? `?access=${encodeURIComponent(data.orderAccessToken)}` : '';
+        navigate(`/order-success/${data.orderId}${accessParam}`);
       }
     } catch (err) {
       showToast(err.response?.data?.message || 'Payment verification failed', 'error');

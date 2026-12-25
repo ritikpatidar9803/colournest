@@ -6,6 +6,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { PUBLIC_UPLOAD_DIR } from './config/storage.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
+import { sanitizeRequest } from './middleware/sanitize.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { razorpayWebhook } from './controllers/paymentController.js';
 import { getSitemapXml } from './controllers/settingsController.js';
@@ -59,6 +60,7 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), raz
 // Body parsers
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
+app.use(sanitizeRequest);
 
 // Rate limiting on API
 app.use('/api', apiLimiter);

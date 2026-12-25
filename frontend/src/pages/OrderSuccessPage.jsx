@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle2, Download, Mail, ArrowRight, FileText } from 'lucide-react';
 import api, { getDownloadFileUrl, resolveAssetUrl } from '../services/api';
 import { usePageMeta } from '../utils/seo';
 
 export default function OrderSuccessPage() {
   const { orderId } = useParams();
+  const [searchParams] = useSearchParams();
+  const access = searchParams.get('access') || '';
   const [orderData, setOrderData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -15,12 +17,13 @@ export default function OrderSuccessPage() {
   });
 
   useEffect(() => {
+    const query = access ? `?access=${encodeURIComponent(access)}` : '';
     api
-      .get(`/orders/${orderId}`)
+      .get(`/orders/${orderId}${query}`)
       .then((res) => setOrderData(res.data))
       .catch(() => setOrderData(null))
       .finally(() => setLoading(false));
-  }, [orderId]);
+  }, [orderId, access]);
 
   if (loading) {
     return (

@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import { savePrivatePdf, deletePrivatePdf } from '../config/storage.js';
 import { savePublicImage } from '../middleware/upload.js';
+import { escapeRegex } from '../middleware/sanitize.js';
 
 export const getProducts = async (req, res, next) => {
   try {
@@ -20,10 +21,11 @@ export const getProducts = async (req, res, next) => {
     const filter = { published: true };
 
     if (search) {
+      const safeSearch = escapeRegex(search);
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { category: { $regex: search, $options: 'i' } },
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } },
+        { category: { $regex: safeSearch, $options: 'i' } },
       ];
     }
     if (ageGroup && ageGroup !== 'all') {
@@ -132,7 +134,7 @@ export const createProduct = async (req, res, next) => {
 
     let coverImage = req.body.coverImageUrl || '';
     if (req.files?.coverImage?.[0]) {
-      coverImage = savePublicImage(req.files.coverImage[0], 'covers');
+      coverImage = await savePublicImage(req.files.coverImage[0], 'covers');
     }
     if (!coverImage) {
       return res.status(400).json({ success: false, message: 'Product cover image is required' });
@@ -140,7 +142,9 @@ export const createProduct = async (req, res, next) => {
 
     let previewImages = parseListField(req.body.previewImageUrls);
     if (req.files?.previewImages?.length) {
-      const uploadedPreviews = req.files.previewImages.map((f) => savePublicImage(f, 'previews'));
+      const uploadedPreviews = await Promise.all(
+        req.files.previewImages.map((f) => savePublicImage(f, 'previews'))
+      );
       previewImages = [...previewImages, ...uploadedPreviews];
     }
 
@@ -198,13 +202,15 @@ export const updateProduct = async (req, res, next) => {
     if (req.body.published !== undefined) product.published = req.body.published === 'true' || req.body.published === true;
 
     if (req.files?.coverImage?.[0]) {
-      product.coverImage = savePublicImage(req.files.coverImage[0], 'covers');
+      product.coverImage = await savePublicImage(req.files.coverImage[0], 'covers');
     } else if (req.body.coverImageUrl) {
       product.coverImage = req.body.coverImageUrl;
     }
 
     if (req.files?.previewImages?.length) {
-      const uploadedPreviews = req.files.previewImages.map((f) => savePublicImage(f, 'previews'));
+      const uploadedPreviews = await Promise.all(
+        req.files.previewImages.map((f) => savePublicImage(f, 'previews'))
+      );
       product.previewImages = uploadedPreviews;
     }
 

@@ -11,8 +11,15 @@ const signToken = (id) =>
 export const register = async (req, res, next) => {
   try {
     const { name, email, password, phone } = req.body;
-    if (!name || !email || !password) {
-      return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
+      return res.status(400).json({ success: false, message: 'Valid name, email, and password are required' });
     }
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {
@@ -42,8 +49,8 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Email and password are required' });
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
+      return res.status(400).json({ success: false, message: 'Valid email and password are required' });
     }
 
     const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
@@ -91,8 +98,8 @@ export const updateProfile = async (req, res, next) => {
 export const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Please provide your email address' });
+    if (typeof email !== 'string' || !email.trim()) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
     }
 
     const user = await User.findOne({ email: email.toLowerCase() });

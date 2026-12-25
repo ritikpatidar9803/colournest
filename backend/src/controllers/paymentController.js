@@ -5,7 +5,7 @@ import Order from '../models/Order.js';
 import Coupon from '../models/Coupon.js';
 import Download from '../models/Download.js';
 import { computeCouponDiscount } from './couponController.js';
-import { createSignedDownloadToken } from '../config/storage.js';
+import { createSignedDownloadToken, createOrderAccessToken } from '../config/storage.js';
 import { sendOrderConfirmationEmail } from '../utils/emailService.js';
 import {
   createRazorpayOrder,
@@ -218,6 +218,7 @@ export const verifyPayment = async (req, res, next) => {
         message: 'Payment already verified',
         orderId: order._id,
         orderNumber: order.orderNumber,
+        orderAccessToken: createOrderAccessToken(order._id),
       });
     }
 
@@ -225,10 +226,11 @@ export const verifyPayment = async (req, res, next) => {
     let signature = razorpay_signature;
     const rzpOrderId = razorpay_order_id || order.razorpayOrderId;
 
-    // In local/demo mode when Razorpay keys are not configured
-    if (!isRazorpayConfigured() && isDemoConfirm && rzpOrderId?.startsWith('order_demo_')) {
+    // In local/demo mode when Razorpay keys are not configured (blocked in production unless explicitly allowed)
+    const allowDemo = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_PAYMENTS === 'true';
+    if (!isRazorpayConfigured() && allowDemo && isDemoConfirm && rzpOrderId?.startsWith('order_demo_')) {
       paymentId = paymentId || `pay_demo_${crypto.randomBytes(6).toString('hex')}`;
-      const demoSecret = process.env.JWT_SECRET || 'demo_secret';
+      const demoSecret = process.env.JWT_SECRET;
       signature = crypto.createHmac('sha256', demoSecret).update(`${rzpOrderId}|${paymentId}`).digest('hex');
     }
 
@@ -255,6 +257,7 @@ export const verifyPayment = async (req, res, next) => {
       message: 'Payment verified and e-books unlocked!',
       orderId: order._id,
       orderNumber: order.orderNumber,
+      orderAccessToken: createOrderAccessToken(order._id),
     });
   } catch (error) {
     next(error);

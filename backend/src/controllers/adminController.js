@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
+import { escapeRegex } from '../middleware/sanitize.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
@@ -74,9 +75,10 @@ export const getCustomers = async (req, res, next) => {
     const { search } = req.query;
     const filter = { role: 'customer' };
     if (search) {
+      const safeSearch = escapeRegex(search);
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { email: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 

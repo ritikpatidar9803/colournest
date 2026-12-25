@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
-import { createSignedDownloadToken } from '../config/storage.js';
+import { createSignedDownloadToken, verifyOrderAccessToken } from '../config/storage.js';
 import { createRazorpayRefund } from '../utils/razorpayService.js';
+import { escapeRegex } from '../middleware/sanitize.js';
 
 export const getMyOrders = async (req, res, next) => {
   try {
@@ -20,14 +21,14 @@ export const getOrderById = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
-    // If user is logged in and not admin, check ownership unless accessed right after checkout with orderId
     const isAdmin = req.user?.role === 'admin';
     const isOwner =
       req.user &&
       (String(order.user) === String(req.user._id) ||
         order.customerEmail.toLowerCase() === req.user.email.toLowerCase());
+    const hasReceiptAccess = verifyOrderAccessToken(req.query.access, order._id);
 
-    if (req.user && !isAdmin && !isOwner) {
+    if (!isAdmin && !isOwner && !hasReceiptAccess) {
       return res.status(403).json({ success: false, message: 'Not authorized to view this order' });
     }
 
@@ -68,11 +69,12 @@ export const getAllOrders = async (req, res, next) => {
       }
     }
     if (search) {
+      const safeSearch = escapeRegex(search);
       filter.$or = [
-        { orderNumber: { $regex: search, $options: 'i' } },
-        { customerName: { $regex: search, $options: 'i' } },
-        { customerEmail: { $regex: search, $options: 'i' } },
-        { razorpayPaymentId: { $regex: search, $options: 'i' } },
+        { orderNumber: { $regex: safeSearch, $options: 'i' } },
+        { customerName: { $regex: safeSearch, $options: 'i' } },
+        { customerEmail: { $regex: safeSearch, $options: 'i' } },
+        { razorpayPaymentId: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 

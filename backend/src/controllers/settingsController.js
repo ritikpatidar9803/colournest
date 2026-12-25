@@ -1,7 +1,7 @@
 import Settings from '../models/Settings.js';
 import Subscriber from '../models/Subscriber.js';
 import Product from '../models/Product.js';
-import { sendEmail } from '../utils/emailService.js';
+import { sendEmail, escapeHtml } from '../utils/emailService.js';
 
 const getOrCreateSettings = async () => {
   let settings = await Settings.findOne({ key: 'site_settings' });
@@ -77,7 +77,7 @@ export const submitContactForm = async (req, res, next) => {
     await sendEmail({
       to: process.env.EMAIL_FROM || 'hello@colournest.in',
       subject: `[ColourNest Contact] ${subject || 'Parent Inquiry'} from ${name}`,
-      html: `<p><strong>From:</strong> ${name} (${email})</p><p><strong>Subject:</strong> ${subject || '-'}</p><p>${message}</p>`,
+      html: `<p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p><p><strong>Subject:</strong> ${escapeHtml(subject || '-')}</p><p>${escapeHtml(message)}</p>`,
     });
     res.json({ success: true, message: 'Thank you for reaching out! Our team will reply within 24 hours.' });
   } catch (error) {

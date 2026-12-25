@@ -1,11 +1,31 @@
 import nodemailer from 'nodemailer';
 
+export const escapeHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 const getTransporter = () => {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_PASS) {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     return null;
   }
+
+  const host = process.env.SMTP_HOST || '';
+  if (host.includes('gmail') || (!host && process.env.SMTP_USER.endsWith('@gmail.com'))) {
+    return nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+  }
+
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
+    host: host || 'smtp.gmail.com',
     port: Number(process.env.SMTP_PORT) || 465,
     secure: Number(process.env.SMTP_PORT || 465) === 465,
     auth: {
@@ -47,8 +67,12 @@ export const sendEmail = async ({ to, subject, html }) => {
     console.log(`[Email Preview - SMTP not configured] To: ${to} | Subject: ${subject}`);
     return { simulated: true };
   }
+  const defaultFrom = process.env.SMTP_USER
+    ? `ColourNest <${process.env.SMTP_USER}>`
+    : 'ColourNest <orders@colournest.in>';
+
   return transporter.sendMail({
-    from: process.env.EMAIL_FROM || 'ColourNest <orders@colournest.in>',
+    from: process.env.EMAIL_FROM || defaultFrom,
     to,
     subject,
     html,
@@ -61,7 +85,7 @@ export const sendOrderConfirmationEmail = async ({ order, downloadLinks }) => {
       (item) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;margin-bottom:10px;background:#FFFCF7;border:1px solid #F3E8FF;border-radius:12px;">
         <div>
-          <strong style="color:#25233A;font-size:15px;">${item.title}</strong>
+          <strong style="color:#25233A;font-size:15px;">${escapeHtml(item.title)}</strong>
           <div style="font-size:12px;color:#6B7280;margin-top:2px;">Printable PDF E-Book</div>
         </div>
         <a href="${item.downloadUrl}" style="background:#8B5CF6;color:#FFFFFF;text-decoration:none;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;display:inline-block;">Download PDF</a>
@@ -70,10 +94,10 @@ export const sendOrderConfirmationEmail = async ({ order, downloadLinks }) => {
     .join('');
 
   const html = wrapBrandEmail(
-    `Your ColourNest Order ${order.orderNumber} is Ready!`,
+    `Your ColourNest Order ${escapeHtml(order.orderNumber)} is Ready!`,
     `
-      <h2 style="margin-top:0;color:#25233A;">Thank you, ${order.customerName}!</h2>
-      <p>Your payment of <strong>&#8377;${order.totalAmount}</strong> has been confirmed for Order <strong>#${order.orderNumber}</strong>.</p>
+      <h2 style="margin-top:0;color:#25233A;">Thank you, ${escapeHtml(order.customerName)}!</h2>
+      <p>Your payment of <strong>&#8377;${escapeHtml(order.totalAmount)}</strong> has been confirmed for Order <strong>#${escapeHtml(order.orderNumber)}</strong>.</p>
       <div style="background:#FEF3C7;border-left:4px solid #F59E0B;padding:10px 14px;border-radius:8px;font-size:13px;margin:16px 0;">
         <strong>Digital Product Notice:</strong> No physical item will be shipped. Your printable PDF e-books are ready below!
       </div>

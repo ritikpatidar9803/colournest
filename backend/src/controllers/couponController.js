@@ -83,7 +83,12 @@ export const createCoupon = async (req, res, next) => {
 
 export const updateCoupon = async (req, res, next) => {
   try {
-    const coupon = await Coupon.findByIdAndUpdate(req.params.id, req.body, {
+    const allowed = ['code', 'discountType', 'discountValue', 'minOrderValue', 'expiryDate', 'usageLimit', 'isActive'];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    const coupon = await Coupon.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });

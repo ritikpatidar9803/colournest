@@ -1,6 +1,7 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { v2 as cloudinary } from 'cloudinary';
 import { PUBLIC_UPLOAD_DIR } from '../config/storage.js';
 
 const storage = multer.memoryStorage();
@@ -33,7 +34,28 @@ export const uploadProductAssets = multer({
   { name: 'pdfFile', maxCount: 1 },
 ]);
 
-export const savePublicImage = (file, folder = 'covers') => {
+export const savePublicImage = async (file, folder = 'covers') => {
+  const provider = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
+
+  if (provider === 'cloudinary' || (process.env.VERCEL && process.env.CLOUDINARY_CLOUD_NAME)) {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+    });
+    const result = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'image',
+          folder: `colournest/${folder}`,
+        },
+        (err, res) => (err ? reject(err) : resolve(res))
+      );
+      uploadStream.end(file.buffer);
+    });
+    return result.secure_url;
+  }
+
   const ext = path.extname(file.originalname) || '.png';
   const safeName = `${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
   const targetDir = path.join(PUBLIC_UPLOAD_DIR, folder);
