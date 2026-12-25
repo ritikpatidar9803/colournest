@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -100,10 +100,60 @@ export default function HomePage() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribing, setSubscribing] = useState(false);
 
+  const homeSchema = useMemo(() => {
+    const schemas = [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'ColourNest.in',
+        url: 'https://www.colournest.in',
+        logo: 'https://www.colournest.in/logo.png',
+        email: settings.contactEmail || 'jimmyindia.com@gmail.com',
+        telephone: settings.contactPhone || '+91 95091 59714',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Ratlam',
+          addressRegion: 'MP',
+          postalCode: '457001',
+          addressCountry: 'IN',
+        },
+        sameAs: [
+          settings.socialLinks?.instagram,
+          settings.socialLinks?.facebook,
+          settings.socialLinks?.pinterest,
+        ].filter(Boolean),
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'ColourNest.in',
+        url: 'https://www.colournest.in',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: 'https://www.colournest.in/shop?search={search_term_string}',
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ];
+    if (settings.faqs?.length) {
+      schemas.push({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: settings.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: { '@type': 'Answer', text: f.answer },
+        })),
+      });
+    }
+    return schemas;
+  }, [settings]);
+
   usePageMeta({
     title: 'ColourNest.in – Printable Kids Colouring & Activity E-Books (Ages 2–6)',
     description:
-      'Affordable, printable PDF colouring books, tracing worksheets, alphabet & number activity e-books for kids aged 2–6 in India.',
+      'Affordable, printable PDF colouring books, tracing worksheets, and activity e-books for kids aged 2–6 in India. Instant PDF download.',
+    schema: homeSchema,
   });
 
   useEffect(() => {

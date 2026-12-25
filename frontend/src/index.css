@@ -21,11 +21,18 @@
     }
   }
 
-  /* Prevent iOS/mobile auto-zoom when focusing inputs */
+  /* Prevent iOS/mobile auto-zoom when focusing inputs while keeping placeholders sleek */
   @media (max-width: 639px) {
     input, textarea, select {
       font-size: 16px !important;
     }
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    font-size: 13px !important;
+    color: #9CA3AF;
+    font-weight: 400;
   }
 
   h1, h2, h3, .font-display {

@@ -3,8 +3,17 @@ import { createSignedDownloadToken, verifyOrderAccessToken } from '../config/sto
 import { createRazorpayRefund } from '../utils/razorpayService.js';
 import { escapeRegex } from '../middleware/sanitize.js';
 
+export const expireStalePendingOrders = async () => {
+  const fifteenMinsAgo = new Date(Date.now() - 15 * 60 * 1000);
+  await Order.updateMany(
+    { paymentStatus: 'pending', createdAt: { $lt: fifteenMinsAgo } },
+    { $set: { paymentStatus: 'failed', orderStatus: 'cancelled' } }
+  );
+};
+
 export const getMyOrders = async (req, res, next) => {
   try {
+    await expireStalePendingOrders();
     const orders = await Order.find({
       $or: [{ user: req.user._id }, { customerEmail: req.user.email.toLowerCase() }],
     }).sort({ createdAt: -1 });
@@ -16,6 +25,7 @@ export const getMyOrders = async (req, res, next) => {
 
 export const getOrderById = async (req, res, next) => {
   try {
+    await expireStalePendingOrders();
     const order = await Order.findById(req.params.id);
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
@@ -53,6 +63,7 @@ export const getOrderById = async (req, res, next) => {
 
 export const getAllOrders = async (req, res, next) => {
   try {
+    await expireStalePendingOrders();
     const { search, status, startDate, endDate } = req.query;
     const filter = {};
 

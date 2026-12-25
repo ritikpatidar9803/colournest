@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Search, RotateCcw, Eye, X } from 'lucide-react';
+import { Search, RotateCcw, Eye, X, Download } from 'lucide-react';
 import api from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { usePageMeta } from '../../utils/seo';
+import { exportToExcelCsv } from '../../utils/exportExcel';
 
 export default function AdminOrdersPage() {
   const { showToast } = useCart();
@@ -50,11 +51,57 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const handleExportExcel = () => {
+    if (orders.length === 0) {
+      showToast('No orders to export', 'error');
+      return;
+    }
+    const headers = [
+      'Order Number',
+      'Date',
+      'Customer Name',
+      'Customer Email',
+      'Mobile',
+      'City',
+      'Purchased E-Books',
+      'Subtotal (INR)',
+      'Discount (INR)',
+      'Coupon',
+      'Total (INR)',
+      'Payment Status',
+      'Razorpay Order ID',
+      'Razorpay Payment ID',
+    ];
+    const rows = orders.map((o) => [
+      o.orderNumber,
+      new Date(o.createdAt).toLocaleString('en-IN'),
+      o.customerName,
+      o.customerEmail,
+      o.customerPhone || '',
+      o.billingCity || '',
+      (o.products || []).map((p) => `${p.title} (x${p.quantity})`).join('; '),
+      o.subtotal,
+      o.discountAmount || 0,
+      o.couponCode || '',
+      o.totalAmount,
+      o.paymentStatus,
+      o.razorpayOrderId || '',
+      o.razorpayPaymentId || '',
+    ]);
+    exportToExcelCsv(`colournest-orders-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    showToast(`Exported ${orders.length} orders for Excel!`);
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-bold text-brand-navy">Orders &amp; Transactions</h2>
-        <p className="text-sm text-gray-500">Search orders, inspect Razorpay payment IDs, and issue refunds.</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-brand-navy">Orders &amp; Transactions</h2>
+          <p className="text-sm text-gray-500">Search orders, inspect Razorpay payment IDs, and issue refunds.</p>
+        </div>
+        <button onClick={handleExportExcel} className="btn-secondary py-2.5 px-5 text-xs sm:text-sm">
+          <Download className="h-4 w-4 text-brand-purple" /> Export Excel
+        </button>
       </div>
 
       {/* Filters */}

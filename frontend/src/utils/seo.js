@@ -18,7 +18,7 @@ export const initAnalytics = () => {
   }
 
   const pixelId = import.meta.env.VITE_META_PIXEL_ID;
-  if (pixelId && !window.fbqInitialized) {
+  if (pixelId && !window.fbq && !window.fbqInitialized) {
     window.fbqInitialized = true;
     !(function (f, b, e, v, n, t, s) {
       if (f.fbq) return;
@@ -43,9 +43,12 @@ export const initAnalytics = () => {
 
 export const usePageMeta = ({ title, description, ogImage, schema }) => {
   useEffect(() => {
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+
     if (title) {
       document.title = title;
     }
+
     const setMeta = (selector, attr, val) => {
       if (!val) return;
       let el = document.querySelector(selector);
@@ -64,7 +67,21 @@ export const usePageMeta = ({ title, description, ogImage, schema }) => {
     setMeta('meta[name="description"]', 'content', description);
     setMeta('meta[property="og:title"]', 'content', title);
     setMeta('meta[property="og:description"]', 'content', description);
-    if (ogImage) setMeta('meta[property="og:image"]', 'content', ogImage);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', description);
+    if (ogImage) {
+      setMeta('meta[property="og:image"]', 'content', ogImage);
+      setMeta('meta[name="twitter:image"]', 'content', ogImage);
+    }
+
+    let canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.setAttribute('href', canonicalUrl);
 
     let scriptEl = document.getElementById('colournest-jsonld');
     if (schema) {

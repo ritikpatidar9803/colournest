@@ -18,9 +18,6 @@ const CATEGORIES = [
   'Colouring Books',
   'Activity Books',
   'Tracing Worksheets',
-  'Number Activities',
-  'Alphabet Books',
-  'Educational Printables',
 ];
 
 export default function ShopPage() {

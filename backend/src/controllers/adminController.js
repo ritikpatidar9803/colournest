@@ -2,9 +2,11 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
 import { escapeRegex } from '../middleware/sanitize.js';
+import { expireStalePendingOrders } from './orderController.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
+    await expireStalePendingOrders();
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
