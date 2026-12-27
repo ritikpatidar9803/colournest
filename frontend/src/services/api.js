@@ -11,7 +11,12 @@ export const resolveAssetUrl = (path) => {
   return `${ASSET_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
-export const getDownloadFileUrl = (token) => `${API_BASE}/downloads/file?token=${encodeURIComponent(token)}`;
+export const getDownloadFileUrl = (token, slug = 'colournest-ebook') => {
+  const safeSlug = String(slug || 'colournest-ebook')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return `${API_BASE}/downloads/pdf/${encodeURIComponent(safeSlug || 'colournest-ebook')}.pdf?token=${encodeURIComponent(token)}`;
+};
 
 const api = axios.create({
   baseURL: API_BASE,

@@ -6,5 +6,6 @@ const router = express.Router();
 
 router.get('/my-downloads', protect, getMyDownloads);
 router.get('/file', downloadProductPdf);
+router.get('/pdf/:filename', downloadProductPdf);
 
 export default router;

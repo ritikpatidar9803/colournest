@@ -123,7 +123,8 @@ export default function AccountPage() {
                         Order #{item.orderNumber} &bull; Downloaded {item.downloadCount}x
                       </div>
                       <a
-                        href={getDownloadFileUrl(item.downloadToken)}
+                        href={getDownloadFileUrl(item.downloadToken, item.slug || item.title)}
+                        download={`${(item.slug || 'colournest-ebook').replace(/[^a-zA-Z0-9._-]+/g, '-')}.pdf`}
                         className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-purple px-4 py-2 text-xs font-bold text-white hover:bg-brand-purpleDark"
                       >
                         <Download className="h-3.5 w-3.5" /> Download PDF

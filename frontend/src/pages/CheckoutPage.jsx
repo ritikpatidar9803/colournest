@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Lock,
   Tag,
@@ -18,7 +19,7 @@ import {
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { usePageMeta } from '../utils/seo';
+import { usePageMeta, trackMetaEvent } from '../utils/seo';
 
 export default function CheckoutPage() {
   const { items, subtotal, updateQuantity, removeFromCart, clearCart, showToast } = useCart();
@@ -118,6 +119,13 @@ export default function CheckoutPage() {
   const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
     setProcessing(true);
+    trackMetaEvent('InitiateCheckout', {
+      content_ids: items.map((i) => i._id),
+      content_type: 'product',
+      num_items: items.reduce((s, i) => s + i.quantity, 0),
+      value: finalTotal,
+      currency: 'INR',
+    });
     try {
       const { data } = await api.post('/payments/create-order', {
         items: items.map((i) => ({ productId: i._id, quantity: i.quantity })),
@@ -293,7 +301,12 @@ export default function CheckoutPage() {
       </div>
 
       {/* Mobile Collapsible Order Summary */}
-      <div className="mt-5 lg:hidden card-soft overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="mt-5 lg:hidden card-soft overflow-hidden"
+      >
         <button
           type="button"
           onClick={() => setMobileSummaryOpen((o) => !o)}
@@ -302,16 +315,33 @@ export default function CheckoutPage() {
           <span className="flex items-center gap-2 text-sm font-bold text-brand-navy">
             <ShoppingBag className="h-4 w-4 text-brand-purple" />
             Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})
-            <ChevronDown className={`h-4 w-4 text-brand-purple transition-transform ${mobileSummaryOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`h-4 w-4 text-brand-purple transition-transform duration-300 ${mobileSummaryOpen ? 'rotate-180' : ''}`} />
           </span>
           <span className="text-lg font-extrabold text-brand-purple">₹{finalTotal}</span>
         </button>
-        {mobileSummaryOpen && <div className="p-4">{OrderSummaryContent}</div>}
-      </div>
+        <AnimatePresence initial={false}>
+          {mobileSummaryOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.25, ease: 'easeInOut' }}
+              className="overflow-hidden"
+            >
+              <div className="p-4">{OrderSummaryContent}</div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
 
       <form id="checkout-form" onSubmit={handleCheckoutSubmit} className="mt-6 lg:mt-8 grid gap-6 lg:gap-8 lg:grid-cols-12">
         {/* Left: Parent / Billing Details */}
-        <div className="lg:col-span-7 space-y-5">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.08 }}
+          className="lg:col-span-7 space-y-5"
+        >
           <div className="card-soft p-5 sm:p-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -409,10 +439,15 @@ export default function CheckoutPage() {
               <span className="rounded-lg bg-purple-50 px-2.5 py-1">NetBanking</span>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Right: Desktop Sticky Order Summary */}
-        <div className="hidden lg:block lg:col-span-5">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.14 }}
+          className="hidden lg:block lg:col-span-5"
+        >
           <div className="card-soft sticky top-28 p-6 space-y-5">
             <h2 className="font-display text-xl font-bold text-brand-navy">Order Summary</h2>
             {OrderSummaryContent}
@@ -425,7 +460,7 @@ export default function CheckoutPage() {
               Powered by Razorpay &bull; Instant PDF Download
             </p>
           </div>
-        </div>
+        </motion.div>
       </form>
 
       {/* Mobile Sticky Bottom Pay Bar */}
@@ -448,9 +483,21 @@ export default function CheckoutPage() {
       </div>
 
       {/* Sandbox / Demo Razorpay Modal */}
-      {demoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+      <AnimatePresence>
+        {demoModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+              className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+            >
             <div className="flex items-center justify-between border-b border-purple-100 pb-4">
               <div>
                 <span className="rounded-full bg-brand-yellow px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
@@ -510,9 +557,10 @@ export default function CheckoutPage() {
                 <span className="text-xs font-bold text-brand-purple">Instant →</span>
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

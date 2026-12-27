@@ -197,17 +197,18 @@ export const verifyOrderAccessToken = (token, expectedOrderId) => {
 /**
  * Get temporary signed URL (for S3/Cloudinary) or local file path for streaming.
  */
-export const resolvePrivatePdfAccess = async (pdfFile) => {
+export const resolvePrivatePdfAccess = async (pdfFile, downloadFileName) => {
   const provider = pdfFile?.provider || getProvider();
   const key = pdfFile?.storageKey;
   if (!key) throw new Error('PDF file reference missing');
+  const fileName = downloadFileName || pdfFile.fileName || 'colournest-ebook.pdf';
 
   if (provider === 's3') {
     const s3 = getS3Client();
     const command = new GetObjectCommand({
       Bucket: process.env.AWS_S3_BUCKET,
       Key: key,
-      ResponseContentDisposition: `attachment; filename="${pdfFile.fileName || 'colournest-ebook.pdf'}"`,
+      ResponseContentDisposition: `attachment; filename="${fileName}"`,
     });
     const url = await getSignedUrl(s3, command, { expiresIn: 300 });
     return { type: 'redirect', url };
@@ -221,12 +222,12 @@ export const resolvePrivatePdfAccess = async (pdfFile) => {
       attachment: true,
       expires_at: Math.floor(Date.now() / 1000) + 300,
     });
-    return { type: 'redirect', url };
+    return { type: 'cloudinary', url };
   }
 
   const filePath = path.join(PRIVATE_PDF_DIR, path.basename(key));
   if (!fs.existsSync(filePath)) {
     throw new Error('PDF file not found on server');
   }
-  return { type: 'local', filePath, fileName: pdfFile.fileName || 'colournest-ebook.pdf' };
+  return { type: 'local', filePath, fileName };
 };

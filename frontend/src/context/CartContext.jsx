@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { trackMetaEvent } from '../utils/seo';
 
 const CartContext = createContext(null);
 
@@ -49,6 +50,14 @@ export const CartProvider = ({ children }) => {
       ];
     });
     showToast(`Added "${product.title}" to cart!`);
+    const unitPrice = product.effectivePrice ?? product.discountPrice ?? product.price;
+    trackMetaEvent('AddToCart', {
+      content_ids: [product._id],
+      content_name: product.title,
+      content_type: 'product',
+      value: Number(unitPrice) * quantity,
+      currency: 'INR',
+    });
   };
 
   const removeFromCart = (productId) => {

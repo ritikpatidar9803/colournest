@@ -90,10 +90,11 @@ export const finalizePaidOrder = async (order, { paymentId, signature, razorpayP
       expiresInSec: 900,
     });
 
+    const safeSlug = (item.slug || 'colournest-ebook').replace(/[^a-zA-Z0-9._-]+/g, '-');
     downloadLinks.push({
       productId: item.product,
       title: item.title,
-      downloadUrl: `${backendUrl}/api/downloads/file?token=${encodeURIComponent(token)}`,
+      downloadUrl: `${backendUrl}/api/downloads/pdf/${encodeURIComponent(safeSlug)}.pdf?token=${encodeURIComponent(token)}`,
     });
   }
 

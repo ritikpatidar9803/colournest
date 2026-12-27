@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
-import { usePageMeta } from '../utils/seo';
+import { usePageMeta, trackMetaEvent } from '../utils/seo';
 import ProductCard from '../components/ProductCard';
 
 export default function ProductDetailsPage() {
@@ -34,6 +34,18 @@ export default function ProductDetailsPage() {
         const prod = res.data.product;
         setProduct(prod);
         setActiveImage(prod.coverImage);
+        const eff =
+          prod.discountPrice !== null && prod.discountPrice !== undefined && prod.discountPrice < prod.price
+            ? prod.discountPrice
+            : prod.price;
+        trackMetaEvent('ViewContent', {
+          content_ids: [prod._id],
+          content_name: prod.title,
+          content_category: prod.category,
+          content_type: 'product',
+          value: Number(eff),
+          currency: 'INR',
+        });
         api
           .get('/products?limit=16')
           .then((listRes) => {

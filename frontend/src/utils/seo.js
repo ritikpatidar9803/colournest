@@ -1,5 +1,11 @@
 import { useEffect } from 'react';
 
+export const trackMetaEvent = (eventName, params = {}) => {
+  if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+    window.fbq('track', eventName, params);
+  }
+};
+
 export const initAnalytics = () => {
   const gaId = import.meta.env.VITE_GA_MEASUREMENT_ID;
   if (gaId && !window.gtagInitialized) {

@@ -19,6 +19,7 @@ import { useCart } from '../context/CartContext';
 import { usePageMeta } from '../utils/seo';
 import HeroIllustration from '../components/HeroIllustration';
 import ProductCard from '../components/ProductCard';
+import Reveal from '../components/Reveal';
 
 const AGE_CARDS = [
   {
@@ -230,7 +231,8 @@ export default function HomePage() {
       </section>
 
       {/* Shop by Age */}
-      <section className="py-14 bg-white/70 border-y border-purple-100/70">
+      <Reveal>
+        <section className="py-14 bg-white/70 border-y border-purple-100/70">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="heading-section">Shop by Age Group</h2>
@@ -259,9 +261,11 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </Reveal>
 
       {/* Bestselling E-Books */}
-      <section id="bestsellers" className="py-16 sm:py-20">
+      <Reveal delay={0.05}>
+        <section id="bestsellers" className="py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
@@ -292,9 +296,11 @@ export default function HomePage() {
           )}
         </div>
       </section>
+      </Reveal>
 
       {/* Why Choose ColourNest */}
-      <section className="py-16 bg-gradient-to-b from-brand-purpleLight/35 to-brand-bg">
+      <Reveal delay={0.05}>
+        <section className="py-16 bg-gradient-to-b from-brand-purpleLight/35 to-brand-bg">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="heading-section">
@@ -326,9 +332,11 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </Reveal>
 
       {/* How It Works */}
-      <section className="py-16 sm:py-20">
+      <Reveal delay={0.05}>
+        <section className="py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="heading-section">How It Works</h2>
@@ -348,6 +356,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </Reveal>
 
       {/* Testimonials */}
       {settings.testimonials?.length > 0 && (

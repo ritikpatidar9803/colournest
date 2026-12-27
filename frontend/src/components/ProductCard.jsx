@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShoppingBag, ShoppingCart, BookOpen, Sparkles } from 'lucide-react';
@@ -7,6 +8,7 @@ import { resolveAssetUrl } from '../services/api';
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
   const navigate = useNavigate();
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const hasDiscount =
     product.discountPrice !== null &&
@@ -35,7 +37,11 @@ export default function ProductCard({ product }) {
           src={resolveAssetUrl(product.coverImage)}
           alt={product.title}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          decoding="async"
+          onLoad={() => setImgLoaded(true)}
+          className={`h-full w-full object-cover transition-all duration-500 group-hover:scale-105 ${
+            imgLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
+          }`}
         />
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {hasDiscount && (

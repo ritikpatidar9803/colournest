@@ -93,13 +93,40 @@ export const downloadProductPdf = async (req, res, next) => {
       { upsert: true }
     );
 
-    const access = await resolvePrivatePdfAccess(product.pdfFile);
+    const rawSlug = (product.slug || product.title || 'colournest-ebook')
+      .replace(/[^a-zA-Z0-9._-]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const cleanFileName = `${rawSlug || 'colournest-ebook'}.pdf`;
+
+    const access = await resolvePrivatePdfAccess(product.pdfFile, cleanFileName);
+    if (access.type === 'cloudinary') {
+      // Stream through backend when under 4MB so Content-Disposition sets the exact book filename
+      const fileSize = product.pdfFile?.fileSize || 0;
+      if (!fileSize || fileSize < 4 * 1024 * 1024) {
+        const upstream = await fetch(access.url);
+        if (upstream.ok) {
+          const buf = Buffer.from(await upstream.arrayBuffer());
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader(
+            'Content-Disposition',
+            `attachment; filename="${cleanFileName}"; filename*=UTF-8''${encodeURIComponent(cleanFileName)}`
+          );
+          res.setHeader('Cache-Control', 'no-store');
+          return res.send(buf);
+        }
+      }
+      return res.redirect(access.url);
+    }
+
     if (access.type === 'redirect') {
       return res.redirect(access.url);
     }
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${product.slug || 'colournest-ebook'}.pdf"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${cleanFileName}"; filename*=UTF-8''${encodeURIComponent(cleanFileName)}`
+    );
     res.setHeader('Cache-Control', 'no-store');
     return res.sendFile(access.filePath);
   } catch (error) {
