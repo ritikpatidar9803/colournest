@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Upload, Eye, EyeOff } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Upload, Eye, EyeOff, ImageDown } from 'lucide-react';
 import api, { resolveAssetUrl } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { usePageMeta } from '../../utils/seo';
+import { generateProductPinterestPin } from '../../utils/pinterestPinGenerator';
 
 const CATEGORIES = [
   'Colouring Books',
@@ -207,7 +208,17 @@ export default function AdminProductsPage() {
                         {p.published ? 'Published' : 'Draft'}
                       </button>
                     </td>
-                    <td className="p-4 text-right space-x-2">
+                    <td className="p-4 text-right space-x-1">
+                      <button
+                        onClick={async () => {
+                          await generateProductPinterestPin(p);
+                          showToast('Downloaded 1000×1500 Pinterest Pin!');
+                        }}
+                        className="rounded-xl p-2 text-pink-600 hover:bg-pink-50"
+                        title="Download 1000×1500 Pinterest Pin"
+                      >
+                        <ImageDown className="h-4 w-4" />
+                      </button>
                       <button onClick={() => openEdit(p)} className="rounded-xl p-2 text-brand-purple hover:bg-purple-50" title="Edit">
                         <Pencil className="h-4 w-4" />
                       </button>
