@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
+import Visitor from '../models/Visitor.js';
 import { escapeRegex } from '../middleware/sanitize.js';
 import { expireStalePendingOrders } from './orderController.js';
 
@@ -17,6 +18,8 @@ export const getDashboardStats = async (req, res, next) => {
       todayOrders,
       totalProducts,
       totalCustomers,
+      totalVisitors,
+      todayVisitors,
       bestsellers,
       recentOrders,
     ] = await Promise.all([
@@ -26,6 +29,8 @@ export const getDashboardStats = async (req, res, next) => {
       Order.countDocuments({ createdAt: { $gte: startOfToday } }),
       Product.countDocuments(),
       User.countDocuments({ role: 'customer' }),
+      Visitor.countDocuments(),
+      Visitor.countDocuments({ lastVisitedAt: { $gte: startOfToday } }),
       Product.find().sort({ salesCount: -1 }).limit(5),
       Order.find().sort({ createdAt: -1 }).limit(8),
     ]);
@@ -62,6 +67,8 @@ export const getDashboardStats = async (req, res, next) => {
         todayOrders,
         totalProducts,
         totalCustomers,
+        totalVisitors,
+        todayVisitors,
         bestsellers,
         monthlyRevenue: Array.from(monthlyMap.values()),
         recentOrders,

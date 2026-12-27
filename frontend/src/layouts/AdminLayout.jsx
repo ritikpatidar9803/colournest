@@ -5,6 +5,7 @@ import {
   BookOpen,
   ShoppingBag,
   Users,
+  Globe,
   Ticket,
   Settings,
   ArrowLeft,
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/admin/products', label: 'E-Books', icon: BookOpen },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { to: '/admin/customers', label: 'Customers', icon: Users },
+  { to: '/admin/visitors', label: 'Visitors', icon: Globe },
   { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
   { to: '/admin/settings', label: 'Site Settings', icon: Settings },
 ];

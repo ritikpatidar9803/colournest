@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IndianRupee, ShoppingBag, BookOpen, Users, TrendingUp, Sparkles } from 'lucide-react';
+import { IndianRupee, ShoppingBag, BookOpen, Users, TrendingUp, Sparkles, Globe } from 'lucide-react';
 import api from '../../services/api';
 import { usePageMeta } from '../../utils/seo';
 
@@ -34,6 +34,12 @@ export default function AdminDashboardPage() {
     { label: "Today's Orders", value: stats.todayOrders, icon: ShoppingBag, color: 'bg-sky-50 text-sky-600' },
     { label: 'Total E-Books', value: stats.totalProducts, icon: BookOpen, color: 'bg-brand-pinkLight text-pink-600' },
     { label: 'Total Customers', value: stats.totalCustomers, icon: Users, color: 'bg-indigo-50 text-indigo-600' },
+    {
+      label: 'Website Visitors',
+      value: `${stats.totalVisitors || 0} (${stats.todayVisitors || 0} today)`,
+      icon: Globe,
+      color: 'bg-teal-50 text-teal-600',
+    },
   ];
 
   return (
