@@ -11,26 +11,12 @@ import {
   createRazorpayOrder,
   verifyRazorpaySignature,
   verifyWebhookSignature,
-  fetchRazorpayPayment,
   isRazorpayConfigured,
 } from '../utils/razorpayService.js';
 
-export const finalizePaidOrder = async (order, { paymentId, signature, razorpayPayment = null }) => {
+export const finalizePaidOrder = async (order, { paymentId, signature }) => {
   if (order.paymentStatus === 'paid') {
     return order; // Prevent duplicate processing
-  }
-
-  // Pull email & mobile from Razorpay payment details if not provided upfront
-  if (razorpayPayment) {
-    if (!order.customerEmail && razorpayPayment.email) {
-      order.customerEmail = String(razorpayPayment.email).toLowerCase().trim();
-    }
-    if (!order.customerPhone && razorpayPayment.contact) {
-      order.customerPhone = String(razorpayPayment.contact).trim();
-    }
-    if ((!order.customerName || order.customerName === 'Guest Parent') && order.customerEmail) {
-      order.customerName = order.customerEmail.split('@')[0];
-    }
   }
 
   // Auto-generate or link customer account for guest orders
@@ -123,9 +109,16 @@ export const createCheckoutOrder = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Your cart is empty' });
     }
 
-    const resolvedName = (customerName || req.user?.name || '').trim() || 'Guest Parent';
+    const resolvedName = (customerName || req.user?.name || '').trim();
     const resolvedEmail = (customerEmail || req.user?.email || '').toLowerCase().trim();
     const resolvedPhone = (customerPhone || req.user?.phone || '').trim();
+
+    if (!resolvedName || !resolvedEmail || !resolvedPhone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Full name, email address, and mobile number are required',
+      });
+    }
 
     const productIds = items.map((i) => i.productId || i._id);
     const dbProducts = await Product.find({ _id: { $in: productIds }, published: true });
@@ -268,8 +261,7 @@ export const verifyPayment = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Payment signature verification failed' });
     }
 
-    const rzpPayment = await fetchRazorpayPayment(paymentId);
-    await finalizePaidOrder(order, { paymentId, signature, razorpayPayment: rzpPayment });
+    await finalizePaidOrder(order, { paymentId, signature });
 
     res.json({
       success: true,
@@ -301,11 +293,7 @@ export const razorpayWebhook = async (req, res) => {
       if (rzpOrderId) {
         const order = await Order.findOne({ razorpayOrderId: rzpOrderId });
         if (order && order.paymentStatus !== 'paid') {
-          await finalizePaidOrder(order, {
-            paymentId,
-            signature: 'webhook_verified',
-            razorpayPayment: paymentEntity,
-          });
+          await finalizePaidOrder(order, { paymentId, signature: 'webhook_verified' });
         }
       }
     } else if (event.event === 'payment.failed') {

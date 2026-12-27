@@ -345,9 +345,9 @@ export default function CheckoutPage() {
           <div className="card-soft p-5 sm:p-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-xl font-bold text-brand-navy">Parent Details (Optional)</h2>
+                <h2 className="font-display text-xl font-bold text-brand-navy">Parent &amp; Delivery Details</h2>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Leave blank to enter your mobile &amp; email directly inside Razorpay checkout.
+                  Your PDF download links and account will be created with these details.
                 </p>
               </div>
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
@@ -358,10 +358,11 @@ export default function CheckoutPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
-                  Full Name (Optional)
+                  Full Name *
                 </label>
                 <input
                   type="text"
+                  required
                   value={form.customerName}
                   onChange={(e) => setForm({ ...form, customerName: e.target.value })}
                   placeholder="e.g. Priya Sharma"
@@ -371,26 +372,28 @@ export default function CheckoutPage() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
-                  Email Address (Optional)
+                  Email Address * (PDF Delivery)
                 </label>
                 <input
                   type="email"
+                  required
                   value={form.customerEmail}
                   onChange={(e) => setForm({ ...form, customerEmail: e.target.value })}
-                  placeholder="Collected in Razorpay if blank"
+                  placeholder="you@example.com"
                   className="input-premium"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-1.5">
-                  Mobile / WhatsApp (Optional)
+                  Mobile / WhatsApp Number *
                 </label>
                 <input
                   type="tel"
+                  required
                   value={form.customerPhone}
                   onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
-                  placeholder="Collected in Razorpay if blank"
+                  placeholder="+91 98765 43210"
                   className="input-premium"
                 />
               </div>
