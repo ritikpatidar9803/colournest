@@ -79,7 +79,7 @@ export const sendEmail = async ({ to, subject, html }) => {
   });
 };
 
-export const sendOrderConfirmationEmail = async ({ order, downloadLinks }) => {
+export const sendOrderConfirmationEmail = async ({ order, downloadLinks, generatedPassword = null }) => {
   const itemsHtml = downloadLinks
     .map(
       (item) => `
@@ -103,6 +103,16 @@ export const sendOrderConfirmationEmail = async ({ order, downloadLinks }) => {
       </div>
       <h3 style="color:#8B5CF6;margin-bottom:12px;">Your Instant Downloads</h3>
       ${itemsHtml}
+      ${
+        generatedPassword
+          ? `<div style="background:#F5F3FF;border:1px solid #DDD6FE;padding:12px 14px;border-radius:12px;font-size:13px;margin-top:16px;">
+              <strong>Your ColourNest Account Is Ready!</strong><br/>
+              Email: <strong>${escapeHtml(order.customerEmail)}</strong><br/>
+              Temporary Password: <strong>${escapeHtml(generatedPassword)}</strong><br/>
+              <span style="font-size:12px;color:#6B7280;">You are automatically signed in on ColourNest.in and can change your password anytime via Forgot Password.</span>
+            </div>`
+          : ''
+      }
       <p style="font-size:13px;color:#6B7280;margin-top:18px;">
         Note: For security, direct links in this email expire in 15 minutes. You can re-download your purchased books anytime from <strong>My Downloads</strong> in your ColourNest account.
       </p>

@@ -23,7 +23,7 @@ import { usePageMeta, trackMetaEvent } from '../utils/seo';
 
 export default function CheckoutPage() {
   const { items, subtotal, updateQuantity, removeFromCart, clearCart, showToast } = useCart();
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -103,6 +103,10 @@ export default function CheckoutPage() {
     try {
       const { data } = await api.post('/payments/verify', verifyPayload);
       if (data.success) {
+        if (data.authToken && data.user) {
+          localStorage.setItem('colournest_token', data.authToken);
+          setUser(data.user);
+        }
         clearCart();
         showToast('Payment successful! Unlocking your PDFs...');
         const accessParam = data.orderAccessToken ? `?access=${encodeURIComponent(data.orderAccessToken)}` : '';

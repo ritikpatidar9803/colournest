@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
@@ -16,21 +17,26 @@ import {
 
 export const finalizePaidOrder = async (order, { paymentId, signature }) => {
   if (order.paymentStatus === 'paid') {
-    return order; // Prevent duplicate processing
+    return { order, newlyCreatedUser: null, generatedPassword: null }; // Prevent duplicate processing
   }
+
+  let newlyCreatedUser = null;
+  let generatedPassword = null;
 
   // Auto-generate or link customer account for guest orders
   if (!order.user && order.customerEmail) {
     const email = order.customerEmail.toLowerCase().trim();
     let customerUser = await User.findOne({ email });
     if (!customerUser) {
+      generatedPassword = `CN-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
       customerUser = await User.create({
         name: order.customerName || email.split('@')[0],
         email,
         phone: order.customerPhone || '',
-        password: crypto.randomBytes(12).toString('hex'),
+        password: generatedPassword,
         role: 'customer',
       });
+      newlyCreatedUser = customerUser;
     } else if (!customerUser.phone && order.customerPhone) {
       customerUser.phone = order.customerPhone;
       await customerUser.save({ validateBeforeSave: false });
@@ -90,7 +96,7 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
 
   if (!order.emailSent && order.customerEmail) {
     try {
-      await sendOrderConfirmationEmail({ order, downloadLinks });
+      await sendOrderConfirmationEmail({ order, downloadLinks, generatedPassword });
       order.emailSent = true;
       await order.save();
     } catch (err) {
@@ -98,7 +104,7 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
     }
   }
 
-  return order;
+  return { order, newlyCreatedUser, generatedPassword };
 };
 
 export const createCheckoutOrder = async (req, res, next) => {
@@ -261,7 +267,23 @@ export const verifyPayment = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Payment signature verification failed' });
     }
 
-    await finalizePaidOrder(order, { paymentId, signature });
+    const { newlyCreatedUser } = await finalizePaidOrder(order, { paymentId, signature });
+
+    let authToken = null;
+    let userPayload = null;
+    if (newlyCreatedUser) {
+      authToken = jwt.sign({ id: newlyCreatedUser._id }, process.env.JWT_SECRET, {
+        expiresIn: process.env.JWT_EXPIRE || '7d',
+      });
+      userPayload = {
+        _id: newlyCreatedUser._id,
+        name: newlyCreatedUser.name,
+        email: newlyCreatedUser.email,
+        phone: newlyCreatedUser.phone,
+        role: newlyCreatedUser.role,
+        createdAt: newlyCreatedUser.createdAt,
+      };
+    }
 
     res.json({
       success: true,
@@ -269,6 +291,7 @@ export const verifyPayment = async (req, res, next) => {
       orderId: order._id,
       orderNumber: order.orderNumber,
       orderAccessToken: createOrderAccessToken(order._id),
+      ...(authToken && { authToken, user: userPayload }),
     });
   } catch (error) {
     next(error);
