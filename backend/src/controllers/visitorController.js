@@ -38,6 +38,15 @@ const cleanReferrer = (ref = '') => {
   }
 };
 
+const BOT_UA_REGEX =
+  /bot|crawler|spider|googlebot|adsbot|mediapartners|bingbot|facebookexternalhit|meta-externalagent|pinterest|headlesschrome|lighthouse|slurp|duckduckbot|baiduspider|yandex|ahrefs|semrush|vercel|uptime|curl|wget|python-requests/i;
+
+const isBotRequest = (ua = '', ip = '') => {
+  if (!ua || BOT_UA_REGEX.test(ua)) return true;
+  if (ip.startsWith('66.249.') || ip.startsWith('173.252.')) return true;
+  return false;
+};
+
 export const trackVisitor = async (req, res) => {
   try {
     const { visitorId, path = '/', referrer = '' } = req.body || {};
@@ -46,11 +55,16 @@ export const trackVisitor = async (req, res) => {
     }
 
     const ua = req.headers['user-agent'] || '';
-    const { device, browser, os } = parseUserAgent(ua);
     const ip =
       (req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : '') ||
       req.ip ||
       '';
+
+    if (isBotRequest(ua, ip)) {
+      return res.json({ success: true, ignored: 'bot' });
+    }
+
+    const { device, browser, os } = parseUserAgent(ua);
 
     const country = req.headers['x-vercel-ip-country'] ? decodeURIComponent(String(req.headers['x-vercel-ip-country'])) : '';
     const region = req.headers['x-vercel-ip-country-region']
