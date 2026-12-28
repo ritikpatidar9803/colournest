@@ -1,5 +1,8 @@
+import fs from 'fs';
+import path from 'path';
+import { v2 as cloudinary } from 'cloudinary';
 import Product from '../models/Product.js';
-import { savePrivatePdf, deletePrivatePdf } from '../config/storage.js';
+import { savePrivatePdf, deletePrivatePdf, PUBLIC_UPLOAD_DIR } from '../config/storage.js';
 import { savePublicImage, savePublicSamplePdf } from '../middleware/upload.js';
 import { escapeRegex } from '../middleware/sanitize.js';
 
@@ -266,6 +269,63 @@ export const updateProduct = async (req, res, next) => {
 
     await product.save();
     res.json({ success: true, product });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProductSamplePdf = async (req, res, next) => {
+  try {
+    const product = await Product.findOne({ slug: req.params.slug, published: true }).select('title slug freeSamplePdf');
+    if (!product || !product.freeSamplePdf?.url) {
+      return res.status(404).json({ success: false, message: 'Free sample PDF not found' });
+    }
+
+    const sampleUrl = product.freeSamplePdf.url;
+    const safeName = (product.freeSamplePdf.fileName || `${product.slug}-sample.pdf`).replace(/[^a-zA-Z0-9._-]+/g, '-');
+
+    if (sampleUrl.startsWith('/uploads/')) {
+      const filePath = path.join(PUBLIC_UPLOAD_DIR, sampleUrl.replace(/^\/uploads\//, ''));
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ success: false, message: 'Sample PDF file missing on server' });
+      }
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return fs.createReadStream(filePath).pipe(res);
+    }
+
+    let upstream = await fetch(sampleUrl);
+    if (!upstream.ok && sampleUrl.includes('cloudinary.com') && process.env.CLOUDINARY_CLOUD_NAME) {
+      cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+      });
+      let publicId = product.freeSamplePdf.publicId;
+      if (!publicId) {
+        const match = sampleUrl.match(/\/raw\/upload\/(?:v\d+\/)?(.+)$/);
+        if (match) publicId = decodeURIComponent(match[1]);
+      }
+      if (publicId) {
+        const signedUrl = cloudinary.utils.private_download_url(publicId, '', {
+          resource_type: 'raw',
+          type: 'upload',
+          expires_at: Math.floor(Date.now() / 1000) + 300,
+        });
+        upstream = await fetch(signedUrl);
+      }
+    }
+
+    if (!upstream.ok) {
+      return res.status(502).json({ success: false, message: 'Unable to load sample PDF from storage' });
+    }
+
+    const arrayBuffer = await upstream.arrayBuffer();
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.send(Buffer.from(arrayBuffer));
   } catch (error) {
     next(error);
   }

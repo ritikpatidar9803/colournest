@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, lazy, Suspense } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ShoppingCart,
@@ -10,14 +10,14 @@ import {
   ArrowLeft,
   ShieldCheck,
   Eye,
-  X,
-  ExternalLink,
   Layers,
 } from 'lucide-react';
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { usePageMeta, trackMetaEvent } from '../utils/seo';
 import ProductCard from '../components/ProductCard';
+
+const FreeSampleModal = lazy(() => import('../components/FreeSampleModal'));
 
 export default function ProductDetailsPage() {
   const { slug } = useParams();
@@ -338,43 +338,14 @@ export default function ProductDetailsPage() {
 
       {/* Free Sample PDF Modal */}
       {sampleOpen && product.freeSamplePdf?.url && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-sm">
-          <div className="relative flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-purple-100 px-4 py-3 sm:px-6">
-              <div className="min-w-0">
-                <h3 className="font-display text-base sm:text-lg font-bold text-brand-navy truncate">
-                  Free Sample — {product.title}
-                </h3>
-                {product.freeSamplePdf.pageCount && (
-                  <p className="text-xs text-gray-500">{product.freeSamplePdf.pageCount} sample pages</p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <a
-                  href={resolveAssetUrl(product.freeSamplePdf.url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-purpleLight px-3.5 py-1.5 text-xs font-bold text-brand-purple hover:bg-brand-purple hover:text-white transition"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" /> Open PDF
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setSampleOpen(false)}
-                  aria-label="Close sample viewer"
-                  className="rounded-full p-2 text-gray-500 hover:bg-purple-50 hover:text-brand-navy"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-            <iframe
-              src={resolveAssetUrl(product.freeSamplePdf.url)}
-              title={`Free Sample - ${product.title}`}
-              className="h-full w-full flex-1 border-0 bg-gray-50"
-            />
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <FreeSampleModal
+            title={product.title}
+            pageCount={product.freeSamplePdf.pageCount}
+            sampleUrl={resolveAssetUrl(`/api/products/${product.slug}/sample`)}
+            onClose={() => setSampleOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

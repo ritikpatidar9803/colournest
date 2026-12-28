@@ -90,7 +90,7 @@ export const savePublicSamplePdf = async (file) => {
       );
       uploadStream.end(file.buffer);
     });
-    return { url: result.secure_url, fileName: safeName };
+    return { url: result.secure_url, fileName: safeName, publicId: result.public_id };
   }
 
   const targetDir = path.join(PUBLIC_UPLOAD_DIR, 'samples');
@@ -98,5 +98,5 @@ export const savePublicSamplePdf = async (file) => {
     fs.mkdirSync(targetDir, { recursive: true });
   }
   fs.writeFileSync(path.join(targetDir, safeName), file.buffer);
-  return { url: `/uploads/samples/${safeName}`, fileName: safeName };
+  return { url: `/uploads/samples/${safeName}`, fileName: safeName, publicId: '' };
 };

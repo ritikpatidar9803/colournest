@@ -46,6 +46,7 @@ const productSchema = new mongoose.Schema(
     freeSamplePdf: {
       url: { type: String, default: '' },
       fileName: { type: String, default: '' },
+      publicId: { type: String, default: '' },
       pageCount: { type: Number, default: 0 },
     },
     isCombo: {
