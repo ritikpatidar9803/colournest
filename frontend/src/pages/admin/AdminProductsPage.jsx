@@ -24,6 +24,9 @@ const EMPTY_FORM = {
   featured: false,
   bestseller: false,
   published: true,
+  isCombo: false,
+  comboProducts: [],
+  freeSamplePageCount: 12,
 };
 
 export default function AdminProductsPage() {
@@ -36,6 +39,7 @@ export default function AdminProductsPage() {
   const [coverFile, setCoverFile] = useState(null);
   const [previewFiles, setPreviewFiles] = useState([]);
   const [pdfFile, setPdfFile] = useState(null);
+  const [freeSampleFile, setFreeSampleFile] = useState(null);
   const [saving, setSaving] = useState(false);
 
   usePageMeta({ title: 'Manage E-Books | Admin | ColourNest.in' });
@@ -62,6 +66,7 @@ export default function AdminProductsPage() {
     setCoverFile(null);
     setPreviewFiles([]);
     setPdfFile(null);
+    setFreeSampleFile(null);
     setModalOpen(true);
   };
 
@@ -80,10 +85,14 @@ export default function AdminProductsPage() {
       featured: p.featured,
       bestseller: p.bestseller,
       published: p.published,
+      isCombo: Boolean(p.isCombo),
+      comboProducts: Array.isArray(p.comboProducts) ? p.comboProducts.map((c) => (typeof c === 'object' ? c._id : c)) : [],
+      freeSamplePageCount: p.freeSamplePdf?.pageCount ?? 12,
     });
     setCoverFile(null);
     setPreviewFiles([]);
     setPdfFile(null);
+    setFreeSampleFile(null);
     setModalOpen(true);
   };
 
@@ -95,6 +104,8 @@ export default function AdminProductsPage() {
       Object.entries(form).forEach(([k, v]) => {
         if (k === 'learningBenefits' || k === 'whatsIncluded') {
           fd.append(k, JSON.stringify(String(v).split(/\r?\n/).map((s) => s.trim()).filter(Boolean)));
+        } else if (k === 'comboProducts') {
+          fd.append(k, JSON.stringify(Array.isArray(v) ? v : []));
         } else {
           fd.append(k, v);
         }
@@ -102,6 +113,7 @@ export default function AdminProductsPage() {
       if (coverFile) fd.append('coverImage', coverFile);
       if (previewFiles.length) previewFiles.forEach((f) => fd.append('previewImages', f));
       if (pdfFile) fd.append('pdfFile', pdfFile);
+      if (freeSampleFile) fd.append('freeSampleFile', freeSampleFile);
 
       if (editingId) {
         await api.put(`/products/${editingId}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
@@ -384,16 +396,95 @@ export default function AdminProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-brand-navy mb-1">
-                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Printable PDF {editingId ? '(Optional)' : '*'}
+                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Printable PDF {editingId || form.isCombo ? '(Optional)' : '*'}
                   </label>
                   <input
                     type="file"
                     accept="application/pdf"
-                    required={!editingId}
+                    required={!editingId && !form.isCombo}
                     onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
                     className="text-xs w-full"
                   />
                 </div>
+              </div>
+
+              {/* Free Sample PDF */}
+              <div className="grid gap-4 sm:grid-cols-2 rounded-2xl bg-amber-50/60 border border-amber-100 p-4">
+                <div>
+                  <label className="block text-xs font-bold text-brand-navy mb-1">
+                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Free Sample PDF (Optional)
+                  </label>
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    onChange={(e) => setFreeSampleFile(e.target.files?.[0] || null)}
+                    className="text-xs w-full"
+                  />
+                  <p className="mt-1 text-[11px] text-gray-500">
+                    Shown as &ldquo;See a free sample&rdquo; on the product page.
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-brand-navy mb-1">
+                    Free Sample Pages
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={form.freeSamplePageCount}
+                    onChange={(e) => setForm({ ...form, freeSamplePageCount: e.target.value })}
+                    className="input-premium"
+                    placeholder="12"
+                  />
+                </div>
+              </div>
+
+              {/* Combo / Bundle Configuration */}
+              <div className="rounded-2xl bg-pink-50/50 border border-pink-100 p-4 space-y-3">
+                <label className="flex items-center gap-2 cursor-pointer text-sm font-bold text-brand-navy">
+                  <input
+                    type="checkbox"
+                    checked={form.isCombo}
+                    onChange={(e) => setForm({ ...form, isCombo: e.target.checked })}
+                    className="accent-brand-purple"
+                  />
+                  Combo Pack (Bundle multiple e-books together)
+                </label>
+
+                {form.isCombo && (
+                  <div>
+                    <p className="text-xs font-semibold text-gray-600 mb-2">
+                      Select e-books included in this combo ({form.comboProducts.length} selected):
+                    </p>
+                    <div className="max-h-40 overflow-y-auto space-y-1.5 rounded-xl bg-white p-3 border border-pink-100">
+                      {products
+                        .filter((p) => !p.isCombo && p._id !== editingId)
+                        .map((p) => {
+                          const checked = form.comboProducts.includes(p._id);
+                          return (
+                            <label key={p._id} className="flex items-center gap-2.5 text-xs font-semibold text-brand-navy cursor-pointer py-0.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? [...form.comboProducts, p._id]
+                                    : form.comboProducts.filter((id) => id !== p._id);
+                                  setForm({ ...form, comboProducts: next });
+                                }}
+                                className="accent-brand-purple"
+                              />
+                              <span className="truncate flex-1">{p.title}</span>
+                              <span className="text-gray-400 shrink-0">₹{p.discountPrice ?? p.price}</span>
+                            </label>
+                          );
+                        })}
+                      {products.filter((p) => !p.isCombo && p._id !== editingId).length === 0 && (
+                        <p className="text-xs text-gray-400">No individual e-books available yet.</p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-5 pt-2 text-sm font-semibold">

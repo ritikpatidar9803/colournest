@@ -52,6 +52,17 @@ export const getOrderById = async (req, res, next) => {
           email: order.customerEmail,
           expiresInSec: 900,
         });
+        if (Array.isArray(item.comboItems) && item.comboItems.length > 0) {
+          for (const ci of item.comboItems) {
+            downloadTokens[String(ci.product)] = createSignedDownloadToken({
+              orderId: order._id,
+              productId: ci.product,
+              userId: order.user,
+              email: order.customerEmail,
+              expiresInSec: 900,
+            });
+          }
+        }
       }
     }
 

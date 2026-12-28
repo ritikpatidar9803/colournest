@@ -38,11 +38,26 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
     pdfFile: {
-      storageKey: { type: String, required: true },
+      storageKey: { type: String, default: '' },
       provider: { type: String, enum: ['local', 's3', 'cloudinary'], default: 'local' },
       fileName: { type: String, default: 'colournest-ebook.pdf' },
       fileSize: { type: Number, default: 0 },
     },
+    freeSamplePdf: {
+      url: { type: String, default: '' },
+      fileName: { type: String, default: '' },
+      pageCount: { type: Number, default: 0 },
+    },
+    isCombo: {
+      type: Boolean,
+      default: false,
+    },
+    comboProducts: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Product',
+      },
+    ],
     ageGroup: {
       type: String,
       required: true,

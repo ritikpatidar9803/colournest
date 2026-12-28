@@ -1,6 +1,6 @@
 import Product from '../models/Product.js';
 import { savePrivatePdf, deletePrivatePdf } from '../config/storage.js';
-import { savePublicImage } from '../middleware/upload.js';
+import { savePublicImage, savePublicSamplePdf } from '../middleware/upload.js';
 import { escapeRegex } from '../middleware/sanitize.js';
 
 export const getProducts = async (req, res, next) => {
@@ -80,7 +80,10 @@ export const getProducts = async (req, res, next) => {
 
 export const getProductBySlug = async (req, res, next) => {
   try {
-    const product = await Product.findOne({ slug: req.params.slug, published: true });
+    const product = await Product.findOne({ slug: req.params.slug, published: true }).populate(
+      'comboProducts',
+      'title slug coverImage pageCount ageGroup category price discountPrice'
+    );
     if (!product) {
       return res.status(404).json({ success: false, message: 'E-book not found' });
     }
@@ -130,7 +133,13 @@ export const createProduct = async (req, res, next) => {
       featured,
       bestseller,
       published,
+      isCombo,
+      comboProducts,
+      freeSamplePageCount,
     } = req.body;
+
+    const isComboBool = isCombo === 'true' || isCombo === true;
+    const parsedComboIds = parseListField(comboProducts);
 
     let coverImage = req.body.coverImageUrl || '';
     if (req.files?.coverImage?.[0]) {
@@ -148,10 +157,21 @@ export const createProduct = async (req, res, next) => {
       previewImages = [...previewImages, ...uploadedPreviews];
     }
 
-    if (!req.files?.pdfFile?.[0]) {
-      return res.status(400).json({ success: false, message: 'Printable PDF file is required' });
+    let pdfMeta = { storageKey: '', provider: 'local', fileName: '', fileSize: 0 };
+    if (req.files?.pdfFile?.[0]) {
+      pdfMeta = await savePrivatePdf(req.files.pdfFile[0].buffer, req.files.pdfFile[0].originalname);
+    } else if (!isComboBool || parsedComboIds.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: isComboBool ? 'Please select at least 1 e-book for the combo or upload a PDF' : 'Printable PDF file is required',
+      });
     }
-    const pdfMeta = await savePrivatePdf(req.files.pdfFile[0].buffer, req.files.pdfFile[0].originalname);
+
+    let freeSamplePdf = { url: '', fileName: '', pageCount: Number(freeSamplePageCount) || 0 };
+    if (req.files?.freeSampleFile?.[0]) {
+      const sampleMeta = await savePublicSamplePdf(req.files.freeSampleFile[0]);
+      freeSamplePdf = { ...sampleMeta, pageCount: Number(freeSamplePageCount) || 0 };
+    }
 
     const product = await Product.create({
       title,
@@ -161,6 +181,9 @@ export const createProduct = async (req, res, next) => {
       coverImage,
       previewImages,
       pdfFile: pdfMeta,
+      freeSamplePdf,
+      isCombo: isComboBool,
+      comboProducts: isComboBool ? parsedComboIds : [],
       ageGroup,
       category,
       pageCount: Number(pageCount),
@@ -200,6 +223,23 @@ export const updateProduct = async (req, res, next) => {
     if (req.body.featured !== undefined) product.featured = req.body.featured === 'true' || req.body.featured === true;
     if (req.body.bestseller !== undefined) product.bestseller = req.body.bestseller === 'true' || req.body.bestseller === true;
     if (req.body.published !== undefined) product.published = req.body.published === 'true' || req.body.published === true;
+    if (req.body.isCombo !== undefined) product.isCombo = req.body.isCombo === 'true' || req.body.isCombo === true;
+    if (req.body.comboProducts !== undefined) {
+      product.comboProducts = product.isCombo ? parseListField(req.body.comboProducts) : [];
+    }
+    if (req.body.freeSamplePageCount !== undefined) {
+      product.freeSamplePdf = {
+        ...(product.freeSamplePdf || {}),
+        pageCount: Number(req.body.freeSamplePageCount) || 0,
+      };
+    }
+    if (req.files?.freeSampleFile?.[0]) {
+      const sampleMeta = await savePublicSamplePdf(req.files.freeSampleFile[0]);
+      product.freeSamplePdf = {
+        ...sampleMeta,
+        pageCount: Number(req.body.freeSamplePageCount ?? product.freeSamplePdf?.pageCount) || 0,
+      };
+    }
 
     if (req.files?.coverImage?.[0]) {
       product.coverImage = await savePublicImage(req.files.coverImage[0], 'covers');

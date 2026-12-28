@@ -7,11 +7,11 @@ import { PUBLIC_UPLOAD_DIR } from '../config/storage.js';
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
-  if (file.fieldname === 'pdfFile') {
+  if (file.fieldname === 'pdfFile' || file.fieldname === 'freeSampleFile') {
     if (file.mimetype === 'application/pdf') {
       return cb(null, true);
     }
-    return cb(new Error('Only PDF files are allowed for e-book uploads'), false);
+    return cb(new Error('Only PDF files are allowed for e-book and free sample uploads'), false);
   }
   if (['coverImage', 'previewImages'].includes(file.fieldname)) {
     if (file.mimetype.startsWith('image/')) {
@@ -32,6 +32,7 @@ export const uploadProductAssets = multer({
   { name: 'coverImage', maxCount: 1 },
   { name: 'previewImages', maxCount: 2 },
   { name: 'pdfFile', maxCount: 1 },
+  { name: 'freeSampleFile', maxCount: 1 },
 ]);
 
 export const savePublicImage = async (file, folder = 'covers') => {
@@ -64,4 +65,38 @@ export const savePublicImage = async (file, folder = 'covers') => {
   }
   fs.writeFileSync(path.join(targetDir, safeName), file.buffer);
   return `/uploads/${folder}/${safeName}`;
+};
+
+export const savePublicSamplePdf = async (file) => {
+  const provider = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
+  const safeName = `${Date.now()}-${file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+
+  if (provider === 'cloudinary' || (process.env.VERCEL && process.env.CLOUDINARY_CLOUD_NAME)) {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+    });
+    const result = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'raw',
+          folder: 'colournest/free-samples',
+          public_id: safeName.replace(/\.pdf$/i, ''),
+          format: 'pdf',
+          type: 'upload',
+        },
+        (err, res) => (err ? reject(err) : resolve(res))
+      );
+      uploadStream.end(file.buffer);
+    });
+    return { url: result.secure_url, fileName: safeName };
+  }
+
+  const targetDir = path.join(PUBLIC_UPLOAD_DIR, 'samples');
+  if (!fs.existsSync(targetDir)) {
+    fs.mkdirSync(targetDir, { recursive: true });
+  }
+  fs.writeFileSync(path.join(targetDir, safeName), file.buffer);
+  return { url: `/uploads/samples/${safeName}`, fileName: safeName };
 };

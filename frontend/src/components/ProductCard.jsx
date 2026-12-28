@@ -49,6 +49,11 @@ export default function ProductCard({ product }) {
               {discountPct}% OFF
             </span>
           )}
+          {product.isCombo && (
+            <span className="rounded-full bg-brand-pink px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold text-brand-navy shadow-sm">
+              Combo Pack
+            </span>
+          )}
           {product.bestseller && (
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-yellow px-2.5 py-0.5 text-[11px] font-extrabold text-brand-navy shadow-sm">
               <Sparkles className="h-3 w-3" /> Bestseller

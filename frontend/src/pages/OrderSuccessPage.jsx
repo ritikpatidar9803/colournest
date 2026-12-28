@@ -139,11 +139,23 @@ export default function OrderSuccessPage() {
             <span className="text-xs font-bold text-gray-400">{order.products.length} file(s)</span>
           </div>
 
-          {order.products.map((item, idx) => {
+          {order.products.flatMap((item) => {
+            const hasCombo = Array.isArray(item.comboItems) && item.comboItems.length > 0;
+            if (hasCombo) {
+              return item.comboItems.map((ci) => ({
+                product: ci.product,
+                title: ci.title,
+                slug: ci.slug,
+                coverImage: ci.coverImage || item.coverImage,
+                comboLabel: item.title,
+              }));
+            }
+            return [item];
+          }).map((item, idx) => {
             const token = downloadTokens?.[String(item.product)];
             return (
               <motion.div
-                key={item.product}
+                key={`${item.product}-${idx}`}
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 + idx * 0.08, duration: 0.35 }}
@@ -159,6 +171,11 @@ export default function OrderSuccessPage() {
                     <div className="font-sans text-sm sm:text-base font-extrabold text-brand-navy leading-snug line-clamp-2">
                       {item.title}
                     </div>
+                    {item.comboLabel && (
+                      <div className="text-[11px] font-semibold text-brand-purple truncate mt-0.5">
+                        From: {item.comboLabel}
+                      </div>
+                    )}
                     <div className="text-xs text-gray-500 flex items-center gap-1 mt-1">
                       <FileText className="h-3.5 w-3.5 text-brand-purple shrink-0" /> Printable A4 PDF
                     </div>

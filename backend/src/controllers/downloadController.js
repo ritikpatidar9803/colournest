@@ -24,26 +24,53 @@ export const getMyDownloads = async (req, res, next) => {
     const items = [];
     for (const order of paidOrders) {
       for (const item of order.products) {
-        const token = createSignedDownloadToken({
-          orderId: order._id,
-          productId: item.product,
-          userId: req.user._id,
-          email: req.user.email,
-          expiresInSec: 900,
-        });
-        const stat = statsMap.get(`${order._id}_${item.product}`) || { downloadCount: 0, lastDownloadedAt: null };
-        items.push({
-          orderId: order._id,
-          orderNumber: order.orderNumber,
-          purchasedAt: order.paidAt || order.createdAt,
-          productId: item.product,
-          title: item.title,
-          slug: item.slug,
-          coverImage: item.coverImage,
-          downloadCount: stat.downloadCount,
-          lastDownloadedAt: stat.lastDownloadedAt,
-          downloadToken: token,
-        });
+        const hasComboItems = Array.isArray(item.comboItems) && item.comboItems.length > 0;
+        if (hasComboItems) {
+          for (const ci of item.comboItems) {
+            const token = createSignedDownloadToken({
+              orderId: order._id,
+              productId: ci.product,
+              userId: req.user._id,
+              email: req.user.email,
+              expiresInSec: 900,
+            });
+            const stat = statsMap.get(`${order._id}_${ci.product}`) || { downloadCount: 0, lastDownloadedAt: null };
+            items.push({
+              orderId: order._id,
+              orderNumber: order.orderNumber,
+              purchasedAt: order.paidAt || order.createdAt,
+              productId: ci.product,
+              title: ci.title,
+              slug: ci.slug,
+              coverImage: ci.coverImage || item.coverImage,
+              comboTitle: item.title,
+              downloadCount: stat.downloadCount,
+              lastDownloadedAt: stat.lastDownloadedAt,
+              downloadToken: token,
+            });
+          }
+        } else {
+          const token = createSignedDownloadToken({
+            orderId: order._id,
+            productId: item.product,
+            userId: req.user._id,
+            email: req.user.email,
+            expiresInSec: 900,
+          });
+          const stat = statsMap.get(`${order._id}_${item.product}`) || { downloadCount: 0, lastDownloadedAt: null };
+          items.push({
+            orderId: order._id,
+            orderNumber: order.orderNumber,
+            purchasedAt: order.paidAt || order.createdAt,
+            productId: item.product,
+            title: item.title,
+            slug: item.slug,
+            coverImage: item.coverImage,
+            downloadCount: stat.downloadCount,
+            lastDownloadedAt: stat.lastDownloadedAt,
+            downloadToken: token,
+          });
+        }
       }
     }
 
@@ -69,7 +96,11 @@ export const downloadProductPdf = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Purchase verification failed or order refunded' });
     }
 
-    const purchasedItem = order.products.find((p) => String(p.product) === String(payload.productId));
+    const purchasedItem = order.products.find(
+      (p) =>
+        String(p.product) === String(payload.productId) ||
+        (Array.isArray(p.comboItems) && p.comboItems.some((ci) => String(ci.product) === String(payload.productId)))
+    );
     if (!purchasedItem) {
       return res.status(403).json({ success: false, message: 'This e-book was not part of the verified order' });
     }

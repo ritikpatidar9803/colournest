@@ -14,6 +14,14 @@ const orderItemSchema = new mongoose.Schema(
     discountPrice: { type: Number, default: null },
     effectivePrice: { type: Number, required: true },
     quantity: { type: Number, default: 1, min: 1 },
+    comboItems: [
+      {
+        product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+        title: String,
+        slug: String,
+        coverImage: String,
+      },
+    ],
   },
   { _id: false }
 );

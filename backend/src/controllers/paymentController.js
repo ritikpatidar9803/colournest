@@ -58,36 +58,55 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
   const effectiveEmail = order.customerEmail || `guest-${order.orderNumber.toLowerCase()}@colournest.in`;
 
   for (const item of order.products) {
-    await Product.findByIdAndUpdate(item.product, { $inc: { salesCount: item.quantity || 1 } });
-
-    await Download.findOneAndUpdate(
-      { order: order._id, product: item.product },
-      {
-        $setOnInsert: {
-          user: order.user || null,
-          customerEmail: effectiveEmail,
-          product: item.product,
-          order: order._id,
-          downloadCount: 0,
-        },
-      },
-      { upsert: true, new: true }
+    const dbProd = await Product.findByIdAndUpdate(
+      item.product,
+      { $inc: { salesCount: item.quantity || 1 } },
+      { new: true }
     );
 
-    const token = createSignedDownloadToken({
-      orderId: order._id,
-      productId: item.product,
-      userId: order.user,
-      email: effectiveEmail,
-      expiresInSec: 900,
-    });
+    const targets = [];
+    if (dbProd?.pdfFile?.storageKey) {
+      targets.push({ product: item.product, title: item.title, slug: item.slug });
+    }
+    if (item.comboItems?.length) {
+      for (const ci of item.comboItems) {
+        targets.push({ product: ci.product, title: ci.title, slug: ci.slug });
+      }
+    }
+    if (targets.length === 0) {
+      targets.push({ product: item.product, title: item.title, slug: item.slug });
+    }
 
-    const safeSlug = (item.slug || 'colournest-ebook').replace(/[^a-zA-Z0-9._-]+/g, '-');
-    downloadLinks.push({
-      productId: item.product,
-      title: item.title,
-      downloadUrl: `${backendUrl}/api/downloads/pdf/${encodeURIComponent(safeSlug)}.pdf?token=${encodeURIComponent(token)}`,
-    });
+    for (const target of targets) {
+      await Download.findOneAndUpdate(
+        { order: order._id, product: target.product },
+        {
+          $setOnInsert: {
+            user: order.user || null,
+            customerEmail: effectiveEmail,
+            product: target.product,
+            order: order._id,
+            downloadCount: 0,
+          },
+        },
+        { upsert: true, new: true }
+      );
+
+      const token = createSignedDownloadToken({
+        orderId: order._id,
+        productId: target.product,
+        userId: order.user,
+        email: effectiveEmail,
+        expiresInSec: 900,
+      });
+
+      const safeSlug = (target.slug || 'colournest-ebook').replace(/[^a-zA-Z0-9._-]+/g, '-');
+      downloadLinks.push({
+        productId: target.product,
+        title: target.title,
+        downloadUrl: `${backendUrl}/api/downloads/pdf/${encodeURIComponent(safeSlug)}.pdf?token=${encodeURIComponent(token)}`,
+      });
+    }
   }
 
   if (order.couponCode) {
@@ -127,7 +146,10 @@ export const createCheckoutOrder = async (req, res, next) => {
     }
 
     const productIds = items.map((i) => i.productId || i._id);
-    const dbProducts = await Product.find({ _id: { $in: productIds }, published: true });
+    const dbProducts = await Product.find({ _id: { $in: productIds }, published: true }).populate(
+      'comboProducts',
+      'title slug coverImage'
+    );
 
     if (dbProducts.length === 0) {
       return res.status(400).json({ success: false, message: 'No valid published products found in cart' });
@@ -154,6 +176,15 @@ export const createCheckoutOrder = async (req, res, next) => {
         discountPrice: dbProd.discountPrice,
         effectivePrice,
         quantity: qty,
+        comboItems:
+          dbProd.isCombo && dbProd.comboProducts?.length
+            ? dbProd.comboProducts.map((cp) => ({
+                product: cp._id,
+                title: cp.title,
+                slug: cp.slug,
+                coverImage: cp.coverImage,
+              }))
+            : [],
       });
     }
 

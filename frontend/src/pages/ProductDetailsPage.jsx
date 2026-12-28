@@ -9,6 +9,10 @@ import {
   CheckCircle2,
   ArrowLeft,
   ShieldCheck,
+  Eye,
+  X,
+  ExternalLink,
+  Layers,
 } from 'lucide-react';
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -23,6 +27,7 @@ export default function ProductDetailsPage() {
   const [product, setProduct] = useState(null);
   const [similarProducts, setSimilarProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [sampleOpen, setSampleOpen] = useState(false);
   const [activeImage, setActiveImage] = useState('');
 
   useEffect(() => {
@@ -220,6 +225,50 @@ export default function ProductDetailsPage() {
             </button>
           </div>
 
+          {product.freeSamplePdf?.url && (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setSampleOpen(true)}
+                className="group inline-flex items-center gap-2 border-b-2 border-brand-yellow pb-1 text-sm font-bold text-brand-navy transition hover:text-brand-purple"
+              >
+                <Eye className="h-4 w-4 text-rose-500 transition-transform group-hover:scale-110" />
+                <span>
+                  See a free sample{product.freeSamplePdf.pageCount ? ` (${product.freeSamplePdf.pageCount} pages)` : ''}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {product.isCombo && product.comboProducts?.length > 0 && (
+            <div className="mt-6 rounded-2xl border border-pink-200 bg-pink-50/50 p-4 sm:p-5">
+              <h2 className="flex items-center gap-2 font-display text-base font-bold text-brand-navy">
+                <Layers className="h-4 w-4 text-brand-purple" /> Books Included in This Combo ({product.comboProducts.length})
+              </h2>
+              <div className="mt-3 space-y-2.5">
+                {product.comboProducts.map((book) => (
+                  <Link
+                    key={book._id}
+                    to={`/product/${book.slug}`}
+                    className="flex items-center gap-3 rounded-xl bg-white p-2.5 border border-purple-100 hover:border-brand-purple transition"
+                  >
+                    <img
+                      src={resolveAssetUrl(book.coverImage)}
+                      alt={book.title}
+                      className="h-12 w-10 rounded-lg object-cover shrink-0 bg-purple-50"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs sm:text-sm font-bold text-brand-navy truncate">{book.title}</div>
+                      <div className="text-[11px] text-gray-500">
+                        Ages {book.ageGroup} yrs &bull; {book.pageCount} pages
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Description */}
           <div className="mt-8 space-y-6">
             <div>
@@ -285,6 +334,47 @@ export default function ProductDetailsPage() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Free Sample PDF Modal */}
+      {sampleOpen && product.freeSamplePdf?.url && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-sm">
+          <div className="relative flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-purple-100 px-4 py-3 sm:px-6">
+              <div className="min-w-0">
+                <h3 className="font-display text-base sm:text-lg font-bold text-brand-navy truncate">
+                  Free Sample — {product.title}
+                </h3>
+                {product.freeSamplePdf.pageCount && (
+                  <p className="text-xs text-gray-500">{product.freeSamplePdf.pageCount} sample pages</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={resolveAssetUrl(product.freeSamplePdf.url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-purpleLight px-3.5 py-1.5 text-xs font-bold text-brand-purple hover:bg-brand-purple hover:text-white transition"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Open PDF
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSampleOpen(false)}
+                  aria-label="Close sample viewer"
+                  className="rounded-full p-2 text-gray-500 hover:bg-purple-50 hover:text-brand-navy"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+            <iframe
+              src={resolveAssetUrl(product.freeSamplePdf.url)}
+              title={`Free Sample - ${product.title}`}
+              className="h-full w-full flex-1 border-0 bg-gray-50"
+            />
+          </div>
+        </div>
       )}
     </div>
   );
