@@ -277,8 +277,14 @@ export default function HomePage() {
 
           {loadingProducts ? (
             <div className="mt-7 sm:mt-10 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
-              {[...Array(4)].map((_, idx) => (
-                <div key={idx} className="h-64 sm:h-96 animate-pulse rounded-2xl sm:rounded-3xl bg-purple-100/50" />
+              {[...Array(8)].map((_, idx) => (
+                <div key={idx} className="card-soft p-2.5 sm:p-3.5 space-y-3 animate-pulse">
+                  <div className="aspect-[4/4.4] w-full rounded-xl sm:rounded-2xl bg-purple-100/50" />
+                  <div className="h-4 w-20 rounded-full bg-purple-100/60" />
+                  <div className="h-10 w-full rounded-lg bg-purple-100/50" />
+                  <div className="h-6 w-24 rounded-lg bg-purple-100/60" />
+                  <div className="h-9 w-full rounded-full bg-purple-100/50" />
+                </div>
               ))}
             </div>
           ) : (

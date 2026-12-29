@@ -72,8 +72,15 @@ export default function ProductDetailsPage() {
     setSimilarProducts([]);
     setReviews([]);
     setReviewPage(1);
-    api
-      .get(`/products/${slug}`)
+
+    const prefetchedPromise = window.__CN_PRODUCT_PREFETCH__;
+    window.__CN_PRODUCT_PREFETCH__ = null;
+
+    const loadProductPromise = prefetchedPromise
+      ? prefetchedPromise.then((data) => (data?.product ? { data } : api.get(`/products/${slug}`)))
+      : api.get(`/products/${slug}`);
+
+    loadProductPromise
       .then((res) => {
         const prod = res.data.product;
         setProduct(prod);
@@ -182,14 +189,21 @@ export default function ProductDetailsPage() {
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="h-5 w-28 rounded bg-purple-100/70 mb-6 animate-pulse" />
         <div className="grid gap-10 lg:grid-cols-2">
-          <div className="aspect-[3/4] w-full rounded-[2rem] bg-purple-100/50 animate-pulse" />
+          <div className="space-y-4">
+            <div className="aspect-[3/4] w-full rounded-[2rem] bg-purple-100/50 animate-pulse" />
+            <div className="flex gap-3 pb-2">
+              <div className="h-20 w-16 rounded-xl bg-purple-100/50 animate-pulse" />
+              <div className="h-20 w-16 rounded-xl bg-purple-100/40 animate-pulse" />
+              <div className="h-20 w-16 rounded-xl bg-purple-100/40 animate-pulse" />
+            </div>
+          </div>
           <div className="space-y-4">
             <div className="flex gap-2">
               <div className="h-6 w-28 rounded-full bg-purple-100/60 animate-pulse" />
               <div className="h-6 w-36 rounded-full bg-amber-100/60 animate-pulse" />
             </div>
-            <div className="h-10 w-5/6 rounded-xl bg-purple-100/60 animate-pulse" />
-            <div className="h-6 w-44 rounded-full bg-amber-100/60 animate-pulse" />
+            <div className="h-16 sm:h-12 w-5/6 rounded-xl bg-purple-100/60 animate-pulse" />
+            <div className="h-7 w-44 rounded-full bg-amber-100/60 animate-pulse" />
             <div className="h-10 w-36 rounded-xl bg-purple-100/60 animate-pulse" />
             <div className="h-12 w-full rounded-2xl bg-amber-100/50 animate-pulse" />
             <div className="grid grid-cols-3 gap-3">

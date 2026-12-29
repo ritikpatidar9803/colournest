@@ -58,6 +58,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
       media="print"
@@ -69,6 +74,38 @@
         rel="stylesheet"
       />
     </noscript>
+    <!-- Early Product API & LCP Image Prefetch -->
+    <script>
+      (function () {
+        var p = location.pathname;
+        if (p.indexOf('/product/') === 0) {
+          var slug = p.slice(9).split('/')[0];
+          if (slug) {
+            window.__CN_PRODUCT_PREFETCH__ = fetch('/api/products/' + encodeURIComponent(slug))
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (d) {
+                if (d && d.product && d.product.coverImage) {
+                  var u = d.product.coverImage;
+                  if (u.indexOf('res.cloudinary.com') !== -1 && u.indexOf('/image/upload/') !== -1) {
+                    var parts = u.split('/image/upload/');
+                    if (parts[1] && parts[1].indexOf('f_') !== 0) {
+                      u = parts[0] + '/image/upload/f_auto,q_auto,w_720,c_limit/' + parts[1];
+                    }
+                  }
+                  var l = document.createElement('link');
+                  l.rel = 'preload';
+                  l.as = 'image';
+                  l.href = u;
+                  l.setAttribute('fetchpriority', 'high');
+                  document.head.appendChild(l);
+                }
+                return d;
+              })
+              .catch(function () { return null; });
+          }
+        }
+      })();
+    </script>
     <!-- Meta Pixel Code -->
     <script>
       !function(f,b,e,v,n,t,s)

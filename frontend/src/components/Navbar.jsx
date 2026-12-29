@@ -28,8 +28,8 @@ export default function Navbar() {
     <header className="sticky top-0 z-40">
       {/* Announcement Bar */}
       {settings.announcementActive !== false && (
-        <div className="bg-brand-purple px-4 py-2 text-center text-xs sm:text-sm font-semibold text-white">
-          <span className="inline-flex items-center gap-1.5">
+        <div className="min-h-[36px] flex items-center justify-center bg-brand-purple px-4 py-2 text-center text-xs sm:text-sm font-semibold text-white">
+          <span className="inline-flex items-center gap-1.5 line-clamp-1">
             <span>🎨</span>
             <span>{settings.announcementText || 'Fun Learning Starts Here! Affordable Printable E-Books for Kids.'}</span>
           </span>

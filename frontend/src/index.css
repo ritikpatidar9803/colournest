@@ -2,10 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial'), local('Roboto'), local('Helvetica Neue');
+  size-adjust: 103%;
+  ascent-override: 96%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Fredoka Fallback';
+  src: local('Arial Rounded MT Bold'), local('Arial'), local('Roboto');
+  size-adjust: 101%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
 @layer base {
   html, body {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, -apple-system, sans-serif;
     font-size: 15px;
     background-color: #FFFCF7;
     color: #25233A;
@@ -36,7 +54,7 @@
   }
 
   h1, h2, h3, .font-display {
-    font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Fredoka', 'Fredoka Fallback', 'Plus Jakarta Sans', sans-serif;
     letter-spacing: -0.015em;
   }
 }

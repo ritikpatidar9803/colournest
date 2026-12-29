@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, ExternalLink, Loader2, FileText } from 'lucide-react';
+import { X, Loader2, FileText } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
@@ -82,7 +82,7 @@ export default function FreeSampleModal({ title, pageCount, sampleUrl, onClose }
         setPdfDoc(doc);
       } catch {
         if (!active) return;
-        setError('Could not render sample preview inline. Use "Open PDF" above to view it directly.');
+        setError('Could not load sample preview right now. Please try again in a moment.');
       } finally {
         if (active) setLoading(false);
       }
@@ -109,14 +109,6 @@ export default function FreeSampleModal({ title, pageCount, sampleUrl, onClose }
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <a
-              href={sampleUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand-purpleLight px-3.5 py-1.5 text-xs font-bold text-brand-purple hover:bg-brand-purple hover:text-white transition"
-            >
-              <ExternalLink className="h-3.5 w-3.5" /> Open PDF
-            </a>
             <button
               type="button"
               onClick={onClose}
@@ -140,19 +132,11 @@ export default function FreeSampleModal({ title, pageCount, sampleUrl, onClose }
             <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 text-center px-4">
               <FileText className="h-10 w-10 text-brand-purple" />
               <p className="text-sm font-semibold text-gray-700 max-w-md">{error}</p>
-              <a
-                href={sampleUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary px-5 py-2.5 text-sm"
-              >
-                <ExternalLink className="h-4 w-4" /> Open Sample PDF
-              </a>
             </div>
           )}
 
           {!loading && !error && pdfDoc && (
-            <div className="space-y-5">
+            <div className="space-y-5 select-none" onContextMenu={(e) => e.preventDefault()}>
               {Array.from({ length: pdfDoc.numPages }, (_, i) => i + 1).map((pageNum) => (
                 <PdfPageCanvas key={pageNum} pdfDoc={pdfDoc} pageNumber={pageNum} />
               ))}
