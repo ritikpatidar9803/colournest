@@ -189,8 +189,8 @@ export default function ProductDetailsPage() {
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="h-5 w-28 rounded bg-purple-100/70 mb-6 animate-pulse" />
         <div className="grid gap-10 lg:grid-cols-2">
-          <div className="space-y-4">
-            <div className="aspect-[3/4] w-full rounded-[2rem] bg-purple-100/50 animate-pulse" />
+          <div className="space-y-4 min-w-0">
+            <div className="h-[380px] sm:h-[540px] lg:h-[600px] w-full rounded-[2rem] bg-purple-100/50 animate-pulse" />
             <div className="flex gap-3 pb-2">
               <div className="h-20 w-16 rounded-xl bg-purple-100/50 animate-pulse" />
               <div className="h-20 w-16 rounded-xl bg-purple-100/40 animate-pulse" />
@@ -255,7 +255,7 @@ export default function ProductDetailsPage() {
       <div className="grid gap-8 sm:gap-10 lg:grid-cols-2">
         {/* Left: Cover & Previews */}
         <div className="space-y-4 min-w-0">
-          <div className="relative w-full min-h-[280px] sm:min-h-[420px] overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-2 sm:p-4 shadow-card flex items-center justify-center">
+          <div className="relative w-full h-[380px] sm:h-[540px] lg:h-[600px] overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-2 sm:p-4 shadow-card flex items-center justify-center">
             {(() => {
               const mainImg = buildResponsiveImage(activeImage || product.coverImage, [480, 720, 960]);
               return (
@@ -267,7 +267,7 @@ export default function ProductDetailsPage() {
                   loading="eager"
                   decoding="sync"
                   fetchPriority="high"
-                  className="mx-auto block w-full h-auto max-h-[75vh] sm:max-h-[680px] rounded-2xl object-contain"
+                  className="mx-auto block max-h-full max-w-full w-auto h-auto rounded-2xl object-contain"
                 />
               );
             })()}

@@ -41,6 +41,14 @@ const cleanReferrer = (ref = '') => {
 const BOT_UA_REGEX =
   /bot|crawler|spider|googlebot|adsbot|mediapartners|bingbot|facebookexternalhit|meta-externalagent|pinterest|headlesschrome|lighthouse|slurp|duckduckbot|baiduspider|yandex|ahrefs|semrush|vercel|uptime|curl|wget|python-requests/i;
 
+const getIgnoredIps = () => {
+  const extra = (process.env.IGNORED_VISITOR_IPS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return Array.from(new Set(['110.227.58.135', ...extra]));
+};
+
 const isBotRequest = (ua = '', ip = '') => {
   if (!ua || BOT_UA_REGEX.test(ua)) return true;
   if (ip.startsWith('66.249.') || ip.startsWith('173.252.')) return true;
@@ -59,6 +67,10 @@ export const trackVisitor = async (req, res) => {
       (req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : '') ||
       req.ip ||
       '';
+
+    if (getIgnoredIps().includes(ip)) {
+      return res.json({ success: true, ignored: 'ignored_ip' });
+    }
 
     if (isBotRequest(ua, ip)) {
       return res.json({ success: true, ignored: 'bot' });
@@ -107,7 +119,9 @@ export const trackVisitor = async (req, res) => {
 export const getAdminVisitors = async (req, res, next) => {
   try {
     const { search, device } = req.query;
-    const filter = {};
+    const ignoredIps = getIgnoredIps();
+    const baseFilter = { ip: { $nin: ignoredIps } };
+    const filter = { ...baseFilter };
     if (device && device !== 'all') {
       filter.device = device;
     }
@@ -129,11 +143,11 @@ export const getAdminVisitors = async (req, res, next) => {
 
     const [visitors, totalVisitors, todayVisitors, mobileCount, desktopCount, allForAgg] = await Promise.all([
       Visitor.find(filter).sort({ lastVisitedAt: -1 }).limit(150),
-      Visitor.countDocuments(),
-      Visitor.countDocuments({ lastVisitedAt: { $gte: startOfToday } }),
-      Visitor.countDocuments({ device: 'Mobile' }),
-      Visitor.countDocuments({ device: 'Desktop' }),
-      Visitor.find().select('pageViews lastPage'),
+      Visitor.countDocuments(baseFilter),
+      Visitor.countDocuments({ ...baseFilter, lastVisitedAt: { $gte: startOfToday } }),
+      Visitor.countDocuments({ ...baseFilter, device: 'Mobile' }),
+      Visitor.countDocuments({ ...baseFilter, device: 'Desktop' }),
+      Visitor.find(baseFilter).select('pageViews lastPage'),
     ]);
 
     const totalPageViews = allForAgg.reduce((sum, v) => sum + (v.pageViews || 1), 0);
