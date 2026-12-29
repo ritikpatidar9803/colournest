@@ -1,4 +1,5 @@
 import Order from '../models/Order.js';
+import Product from '../models/Product.js';
 import { createSignedDownloadToken, verifyOrderAccessToken } from '../config/storage.js';
 import { createRazorpayRefund } from '../utils/razorpayService.js';
 import { escapeRegex } from '../middleware/sanitize.js';
