@@ -232,7 +232,10 @@ export const updateProduct = async (req, res, next) => {
     }
     if (req.body.freeSamplePageCount !== undefined) {
       product.freeSamplePdf = {
-        ...(product.freeSamplePdf || {}),
+        url: product.freeSamplePdf?.url || '',
+        fileName: product.freeSamplePdf?.fileName || '',
+        publicId: product.freeSamplePdf?.publicId || '',
+        viewCount: product.freeSamplePdf?.viewCount || 0,
         pageCount: Number(req.body.freeSamplePageCount) || 0,
       };
     }
@@ -241,6 +244,7 @@ export const updateProduct = async (req, res, next) => {
       product.freeSamplePdf = {
         ...sampleMeta,
         pageCount: Number(req.body.freeSamplePageCount ?? product.freeSamplePdf?.pageCount) || 0,
+        viewCount: product.freeSamplePdf?.viewCount || 0,
       };
     }
 
@@ -289,6 +293,9 @@ export const getProductSamplePdf = async (req, res, next) => {
       if (!fs.existsSync(filePath)) {
         return res.status(404).json({ success: false, message: 'Sample PDF file missing on server' });
       }
+      if (!req.headers.range) {
+        Product.updateOne({ _id: product._id }, { $inc: { 'freeSamplePdf.viewCount': 1 } }).catch(() => {});
+      }
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
       res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -321,6 +328,9 @@ export const getProductSamplePdf = async (req, res, next) => {
       return res.status(502).json({ success: false, message: 'Unable to load sample PDF from storage' });
     }
 
+    if (!req.headers.range) {
+      Product.updateOne({ _id: product._id }, { $inc: { 'freeSamplePdf.viewCount': 1 } }).catch(() => {});
+    }
     const arrayBuffer = await upstream.arrayBuffer();
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);

@@ -11,23 +11,46 @@ import {
   ShieldCheck,
   Eye,
   Layers,
+  ChevronDown,
 } from 'lucide-react';
 import api, { resolveAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
 import { usePageMeta, trackMetaEvent } from '../utils/seo';
 import ProductCard from '../components/ProductCard';
 
 const FreeSampleModal = lazy(() => import('../components/FreeSampleModal'));
 
+const DEFAULT_PRODUCT_FAQS = [
+  {
+    question: 'How will I receive the e-book after payment?',
+    answer: 'Immediately after payment, your printable PDF download buttons appear on the Order Success page and are also emailed to you. You can re-download anytime from My Downloads.',
+  },
+  {
+    question: 'Will any physical book be shipped?',
+    answer: 'No. All ColourNest products are 100% digital PDF e-books so you can download instantly and print at home or a nearby print shop as many times as you like.',
+  },
+  {
+    question: 'What paper size is best for printing?',
+    answer: 'Every e-book is formatted in high-resolution A4 size, compatible with standard home inkjet/laser printers across India.',
+  },
+  {
+    question: 'Can I print the pages multiple times for my kids?',
+    answer: 'Yes! Once purchased, the PDF is yours to keep and print unlimited times for personal family use.',
+  },
+];
+
 export default function ProductDetailsPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { settings } = useSettings();
 
   const [product, setProduct] = useState(null);
   const [similarProducts, setSimilarProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sampleOpen, setSampleOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState(0);
   const [activeImage, setActiveImage] = useState('');
 
   useEffect(() => {
@@ -120,7 +143,8 @@ export default function ProductDetailsPage() {
     product.discountPrice !== undefined &&
     product.discountPrice < product.price;
   const effectivePrice = hasDiscount ? product.discountPrice : product.price;
-  const gallery = [product.coverImage, ...(product.previewImages || []).slice(0, 2)];
+  const gallery = [product.coverImage, ...(product.previewImages || []).slice(0, 8)];
+  const faqs = settings.faqs?.length ? settings.faqs : DEFAULT_PRODUCT_FAQS;
 
   const handleBuyNow = () => {
     addToCart(product, 1);
@@ -128,7 +152,7 @@ export default function ProductDetailsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 pt-6 pb-24 sm:px-6 lg:px-8 md:py-10">
       <Link to="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-brand-purple mb-6">
         <ArrowLeft className="h-4 w-4" /> Back to Shop
       </Link>
@@ -314,6 +338,50 @@ export default function ProductDetailsPage() {
         </div>
       </div>
 
+      {/* FAQ Section */}
+      {faqs.length > 0 && (
+        <section className="mt-14 sm:mt-20 pt-10 border-t border-purple-100">
+          <div className="mx-auto max-w-3xl">
+            <div className="text-center">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-brand-purple">
+                Got Questions?
+              </span>
+              <h2 className="mt-1 heading-section">Frequently Asked Questions</h2>
+              <p className="mt-2 text-sm text-gray-600">
+                Everything you need to know about downloading and printing this e-book.
+              </p>
+            </div>
+
+            <div className="mt-7 space-y-3">
+              {faqs.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={idx} className="card-soft overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-display text-sm sm:text-base font-bold text-brand-navy"
+                    >
+                      <span>{faq.question}</span>
+                      <ChevronDown
+                        className={`h-5 w-5 shrink-0 text-brand-purple transition-transform ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-4 text-xs sm:text-sm leading-relaxed text-gray-600">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Similar Products */}
       {similarProducts.length > 0 && (
         <section className="mt-14 sm:mt-20 pt-10 border-t border-purple-100">
@@ -335,6 +403,26 @@ export default function ProductDetailsPage() {
           </div>
         </section>
       )}
+
+      {/* Fixed Mobile Bottom Action Bar */}
+      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-purple-100 bg-white/95 px-3 py-2.5 backdrop-blur-md shadow-[0_-8px_24px_rgba(37,35,58,0.08)] md:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => addToCart(product, 1)}
+            className="btn-secondary flex-1 py-2.5 text-xs font-bold"
+          >
+            <ShoppingCart className="h-4 w-4" /> Add to Cart
+          </button>
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            className="btn-primary flex-1 py-2.5 text-xs font-bold"
+          >
+            <Zap className="h-4 w-4" /> Buy Now — ₹{effectivePrice}
+          </button>
+        </div>
+      </div>
 
       {/* Free Sample PDF Modal */}
       {sampleOpen && product.freeSamplePdf?.url && (

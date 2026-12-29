@@ -176,6 +176,7 @@ export default function AdminProductsPage() {
                   <th className="p-4">Age / Category</th>
                   <th className="p-4">Price</th>
                   <th className="p-4">Pages</th>
+                  <th className="p-4">Sample Views</th>
                   <th className="p-4">Status</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
@@ -209,6 +210,15 @@ export default function AdminProductsPage() {
                       )}
                     </td>
                     <td className="p-4">{p.pageCount}</td>
+                    <td className="p-4">
+                      {p.freeSamplePdf?.url ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">
+                          <Eye className="h-3 w-3" /> {p.freeSamplePdf.viewCount || 0}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-300">—</span>
+                      )}
+                    </td>
                     <td className="p-4">
                       <button
                         onClick={() => handleTogglePublish(p)}
@@ -384,13 +394,13 @@ export default function AdminProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-brand-navy mb-1">
-                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Preview Images (Max 2)
+                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Preview Images (Max 8)
                   </label>
                   <input
                     type="file"
                     accept="image/*"
                     multiple
-                    onChange={(e) => setPreviewFiles(Array.from(e.target.files || []))}
+                    onChange={(e) => setPreviewFiles(Array.from(e.target.files || []).slice(0, 8))}
                     className="text-xs w-full"
                   />
                 </div>

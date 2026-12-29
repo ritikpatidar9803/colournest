@@ -30,7 +30,7 @@ export const uploadProductAssets = multer({
   },
 }).fields([
   { name: 'coverImage', maxCount: 1 },
-  { name: 'previewImages', maxCount: 2 },
+  { name: 'previewImages', maxCount: 8 },
   { name: 'pdfFile', maxCount: 1 },
   { name: 'freeSampleFile', maxCount: 1 },
 ]);

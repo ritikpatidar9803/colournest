@@ -48,6 +48,7 @@ const productSchema = new mongoose.Schema(
       fileName: { type: String, default: '' },
       publicId: { type: String, default: '' },
       pageCount: { type: Number, default: 0 },
+      viewCount: { type: Number, default: 0 },
     },
     isCombo: {
       type: Boolean,
