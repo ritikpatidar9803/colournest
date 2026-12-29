@@ -25,7 +25,6 @@ export const getMyDownloads = async (req, res, next) => {
     const allAccessBooks = hasAnyAllAccess
       ? await Product.find({
           published: true,
-          isAllAccessPass: { $ne: true },
           'pdfFile.storageKey': { $ne: '' },
         })
           .select('_id title slug coverImage')

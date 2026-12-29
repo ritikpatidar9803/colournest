@@ -49,7 +49,6 @@ export const getOrderById = async (req, res, next) => {
       if (hasAllAccess) {
         allAccessBooks = await Product.find({
           published: true,
-          isAllAccessPass: { $ne: true },
           'pdfFile.storageKey': { $ne: '' },
         })
           .select('_id title slug coverImage')
@@ -66,7 +65,7 @@ export const getOrderById = async (req, res, next) => {
         }
       }
       for (const item of order.products) {
-        if (!item.isAllAccessPass) {
+        if (!downloadTokens[String(item.product)]) {
           downloadTokens[String(item.product)] = createSignedDownloadToken({
             orderId: order._id,
             productId: item.product,

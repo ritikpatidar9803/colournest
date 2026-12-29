@@ -65,17 +65,19 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
     );
 
     const targets = [];
+    if (dbProd?.pdfFile?.storageKey) {
+      targets.push({ product: item.product, title: item.title, slug: item.slug });
+    }
     if (item.isAllAccessPass || dbProd?.isAllAccessPass) {
       const allBooks = await Product.find({
         published: true,
-        isAllAccessPass: { $ne: true },
         'pdfFile.storageKey': { $ne: '' },
       }).select('_id title slug');
       for (const book of allBooks) {
-        targets.push({ product: book._id, title: book.title, slug: book.slug });
+        if (String(book._id) !== String(item.product)) {
+          targets.push({ product: book._id, title: book.title, slug: book.slug });
+        }
       }
-    } else if (dbProd?.pdfFile?.storageKey) {
-      targets.push({ product: item.product, title: item.title, slug: item.slug });
     }
     if (targets.length === 0) {
       targets.push({ product: item.product, title: item.title, slug: item.slug });
