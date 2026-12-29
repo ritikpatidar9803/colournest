@@ -21,6 +21,23 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta, trackMetaEvent } from '../utils/seo';
 
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
 export default function CheckoutPage() {
   const { items, subtotal, updateQuantity, removeFromCart, clearCart, showToast } = useCart();
   const { user, setUser } = useAuth();
@@ -136,6 +153,10 @@ export default function CheckoutPage() {
         ...form,
         couponCode: appliedCoupon?.code || null,
       });
+
+      if (!data.isDemoMode) {
+        await loadRazorpayScript();
+      }
 
       if (data.isDemoMode || !window.Razorpay) {
         setDemoModal(data);

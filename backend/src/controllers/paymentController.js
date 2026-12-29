@@ -65,13 +65,17 @@ export const finalizePaidOrder = async (order, { paymentId, signature }) => {
     );
 
     const targets = [];
-    if (dbProd?.pdfFile?.storageKey) {
-      targets.push({ product: item.product, title: item.title, slug: item.slug });
-    }
-    if (item.comboItems?.length) {
-      for (const ci of item.comboItems) {
-        targets.push({ product: ci.product, title: ci.title, slug: ci.slug });
+    if (item.isAllAccessPass || dbProd?.isAllAccessPass) {
+      const allBooks = await Product.find({
+        published: true,
+        isAllAccessPass: { $ne: true },
+        'pdfFile.storageKey': { $ne: '' },
+      }).select('_id title slug');
+      for (const book of allBooks) {
+        targets.push({ product: book._id, title: book.title, slug: book.slug });
       }
+    } else if (dbProd?.pdfFile?.storageKey) {
+      targets.push({ product: item.product, title: item.title, slug: item.slug });
     }
     if (targets.length === 0) {
       targets.push({ product: item.product, title: item.title, slug: item.slug });
@@ -146,10 +150,7 @@ export const createCheckoutOrder = async (req, res, next) => {
     }
 
     const productIds = items.map((i) => i.productId || i._id);
-    const dbProducts = await Product.find({ _id: { $in: productIds }, published: true }).populate(
-      'comboProducts',
-      'title slug coverImage'
-    );
+    const dbProducts = await Product.find({ _id: { $in: productIds }, published: true });
 
     if (dbProducts.length === 0) {
       return res.status(400).json({ success: false, message: 'No valid published products found in cart' });
@@ -176,15 +177,7 @@ export const createCheckoutOrder = async (req, res, next) => {
         discountPrice: dbProd.discountPrice,
         effectivePrice,
         quantity: qty,
-        comboItems:
-          dbProd.isCombo && dbProd.comboProducts?.length
-            ? dbProd.comboProducts.map((cp) => ({
-                product: cp._id,
-                title: cp.title,
-                slug: cp.slug,
-                coverImage: cp.coverImage,
-              }))
-            : [],
+        isAllAccessPass: Boolean(dbProd.isAllAccessPass),
       });
     }
 

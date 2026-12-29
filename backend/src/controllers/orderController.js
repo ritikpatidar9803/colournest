@@ -43,30 +43,42 @@ export const getOrderById = async (req, res, next) => {
     }
 
     const downloadTokens = {};
+    let allAccessBooks = [];
     if (order.paymentStatus === 'paid') {
+      const hasAllAccess = order.products.some((item) => item.isAllAccessPass);
+      if (hasAllAccess) {
+        allAccessBooks = await Product.find({
+          published: true,
+          isAllAccessPass: { $ne: true },
+          'pdfFile.storageKey': { $ne: '' },
+        })
+          .select('_id title slug coverImage')
+          .sort({ createdAt: -1 })
+          .lean();
+        for (const book of allAccessBooks) {
+          downloadTokens[String(book._id)] = createSignedDownloadToken({
+            orderId: order._id,
+            productId: book._id,
+            userId: order.user,
+            email: order.customerEmail,
+            expiresInSec: 900,
+          });
+        }
+      }
       for (const item of order.products) {
-        downloadTokens[String(item.product)] = createSignedDownloadToken({
-          orderId: order._id,
-          productId: item.product,
-          userId: order.user,
-          email: order.customerEmail,
-          expiresInSec: 900,
-        });
-        if (Array.isArray(item.comboItems) && item.comboItems.length > 0) {
-          for (const ci of item.comboItems) {
-            downloadTokens[String(ci.product)] = createSignedDownloadToken({
-              orderId: order._id,
-              productId: ci.product,
-              userId: order.user,
-              email: order.customerEmail,
-              expiresInSec: 900,
-            });
-          }
+        if (!item.isAllAccessPass) {
+          downloadTokens[String(item.product)] = createSignedDownloadToken({
+            orderId: order._id,
+            productId: item.product,
+            userId: order.user,
+            email: order.customerEmail,
+            expiresInSec: 900,
+          });
         }
       }
     }
 
-    res.json({ success: true, order, downloadTokens });
+    res.json({ success: true, order, downloadTokens, allAccessBooks });
   } catch (error) {
     next(error);
   }

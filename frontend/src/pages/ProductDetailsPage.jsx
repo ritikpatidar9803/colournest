@@ -10,10 +10,13 @@ import {
   ArrowLeft,
   ShieldCheck,
   Eye,
-  Layers,
+  Sparkles,
   ChevronDown,
+  Star,
+  BadgeCheck,
+  MessageSquarePlus,
 } from 'lucide-react';
-import api, { resolveAssetUrl } from '../services/api';
+import api, { resolveAssetUrl, buildResponsiveImage } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import { usePageMeta, trackMetaEvent } from '../utils/seo';
@@ -43,7 +46,7 @@ const DEFAULT_PRODUCT_FAQS = [
 export default function ProductDetailsPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, showToast } = useCart();
   const { settings } = useSettings();
 
   const [product, setProduct] = useState(null);
@@ -51,17 +54,35 @@ export default function ProductDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [sampleOpen, setSampleOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
+  const [reviews, setReviews] = useState([]);
+  const [reviewStats, setReviewStats] = useState({
+    ratingAverage: 4.8,
+    ratingCount: 0,
+    distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+  });
+  const [reviewPage, setReviewPage] = useState(1);
+  const [reviewTotalPages, setReviewTotalPages] = useState(1);
+  const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ name: '', rating: 5, comment: '' });
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [activeImage, setActiveImage] = useState('');
 
   useEffect(() => {
     setLoading(true);
     setSimilarProducts([]);
+    setReviews([]);
+    setReviewPage(1);
     api
       .get(`/products/${slug}`)
       .then((res) => {
         const prod = res.data.product;
         setProduct(prod);
         setActiveImage(prod.coverImage);
+        setReviewStats((prev) => ({
+          ...prev,
+          ratingAverage: prod.ratingAverage || 4.8,
+          ratingCount: prod.ratingCount || 0,
+        }));
         const eff =
           prod.discountPrice !== null && prod.discountPrice !== undefined && prod.discountPrice < prod.price
             ? prod.discountPrice
@@ -74,6 +95,18 @@ export default function ProductDetailsPage() {
           value: Number(eff),
           currency: 'INR',
         });
+        api
+          .get(`/products/${slug}/reviews?page=1&limit=8`)
+          .then((rRes) => {
+            setReviews(rRes.data.reviews || []);
+            setReviewTotalPages(rRes.data.totalPages || 1);
+            setReviewStats({
+              ratingAverage: rRes.data.ratingAverage || prod.ratingAverage || 4.8,
+              ratingCount: rRes.data.ratingCount ?? prod.ratingCount ?? 0,
+              distribution: rRes.data.distribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+            });
+          })
+          .catch(() => {});
         api
           .get('/products?limit=16')
           .then((listRes) => {
@@ -108,6 +141,13 @@ export default function ProductDetailsPage() {
         price: effective,
         availability: 'https://schema.org/InStock',
       },
+      ...(product.ratingCount > 0 && {
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: product.ratingAverage || 4.8,
+          reviewCount: product.ratingCount,
+        },
+      }),
     };
   }, [product]);
 
@@ -118,10 +158,51 @@ export default function ProductDetailsPage() {
     schema: productSchema,
   });
 
+  // Preload main above-the-fold LCP product image
+  useEffect(() => {
+    if (!product?.coverImage) return;
+    const mainImg = buildResponsiveImage(product.coverImage, [480, 720, 960]);
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = mainImg.src;
+    if (mainImg.srcSet) {
+      link.setAttribute('imagesrcset', mainImg.srcSet);
+      link.setAttribute('imagesizes', '(max-width: 1024px) 92vw, 560px');
+    }
+    link.setAttribute('fetchpriority', 'high');
+    document.head.appendChild(link);
+    return () => {
+      if (link.parentNode) link.parentNode.removeChild(link);
+    };
+  }, [product?.coverImage]);
+
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-14">
-        <div className="h-96 animate-pulse rounded-3xl bg-purple-100/50" />
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="h-5 w-28 rounded bg-purple-100/70 mb-6 animate-pulse" />
+        <div className="grid gap-10 lg:grid-cols-2">
+          <div className="aspect-[3/4] w-full rounded-[2rem] bg-purple-100/50 animate-pulse" />
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <div className="h-6 w-28 rounded-full bg-purple-100/60 animate-pulse" />
+              <div className="h-6 w-36 rounded-full bg-amber-100/60 animate-pulse" />
+            </div>
+            <div className="h-10 w-5/6 rounded-xl bg-purple-100/60 animate-pulse" />
+            <div className="h-6 w-44 rounded-full bg-amber-100/60 animate-pulse" />
+            <div className="h-10 w-36 rounded-xl bg-purple-100/60 animate-pulse" />
+            <div className="h-12 w-full rounded-2xl bg-amber-100/50 animate-pulse" />
+            <div className="grid grid-cols-3 gap-3">
+              <div className="h-20 rounded-2xl bg-purple-100/40 animate-pulse" />
+              <div className="h-20 rounded-2xl bg-purple-100/40 animate-pulse" />
+              <div className="h-20 rounded-2xl bg-purple-100/40 animate-pulse" />
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <div className="h-12 flex-1 rounded-full bg-purple-100/60 animate-pulse" />
+              <div className="h-12 flex-1 rounded-full bg-purple-200/70 animate-pulse" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -152,7 +233,7 @@ export default function ProductDetailsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 pb-24 sm:px-6 lg:px-8 md:py-10">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <Link to="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-brand-purple mb-6">
         <ArrowLeft className="h-4 w-4" /> Back to Shop
       </Link>
@@ -160,12 +241,24 @@ export default function ProductDetailsPage() {
       <div className="grid gap-10 lg:grid-cols-2">
         {/* Left: Cover & Previews */}
         <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-3 sm:p-4 shadow-card">
-            <img
-              src={resolveAssetUrl(activeImage || product.coverImage)}
-              alt={product.title}
-              className="mx-auto w-full h-auto max-h-[720px] rounded-2xl object-contain"
-            />
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-3 sm:p-4 shadow-card flex items-center justify-center">
+            {(() => {
+              const mainImg = buildResponsiveImage(activeImage || product.coverImage, [480, 720, 960]);
+              return (
+                <img
+                  src={mainImg.src}
+                  srcSet={mainImg.srcSet}
+                  sizes="(max-width: 1024px) 92vw, 560px"
+                  alt={product.title}
+                  width="720"
+                  height="960"
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority="high"
+                  className="mx-auto h-full w-full rounded-2xl object-contain"
+                />
+              );
+            })()}
           </div>
 
           {gallery.length > 1 && (
@@ -179,7 +272,15 @@ export default function ProductDetailsPage() {
                     activeImage === img ? 'border-brand-purple shadow' : 'border-transparent opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <img src={resolveAssetUrl(img)} alt={`Preview ${i + 1}`} className="h-full w-full object-cover" />
+                  <img
+                    src={resolveAssetUrl(img, { width: 160 })}
+                    alt={`Preview ${i + 1}`}
+                    width="64"
+                    height="80"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -200,6 +301,29 @@ export default function ProductDetailsPage() {
           <h1 className="mt-4 heading-page">
             {product.title}
           </h1>
+
+          {/* Rating Summary */}
+          <a
+            href="#reviews"
+            className="mt-2.5 inline-flex items-center gap-2 rounded-full bg-amber-50/90 border border-amber-200/80 px-3 py-1 text-xs sm:text-sm font-bold text-brand-navy hover:bg-amber-100/80 transition"
+          >
+            <span className="inline-flex items-center gap-0.5 text-amber-500">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star
+                  key={s}
+                  className={`h-3.5 w-3.5 ${
+                    s <= Math.round(reviewStats.ratingAverage || 4.8)
+                      ? 'fill-amber-400 text-amber-400'
+                      : 'text-amber-200'
+                  }`}
+                />
+              ))}
+            </span>
+            <span>{(reviewStats.ratingAverage || 4.8).toFixed(1)}</span>
+            <span className="text-gray-500 font-semibold">
+              ({reviewStats.ratingCount || 0} reviews)
+            </span>
+          </a>
 
           {/* Price */}
           <div className="mt-4 flex items-baseline gap-3">
@@ -264,32 +388,14 @@ export default function ProductDetailsPage() {
             </div>
           )}
 
-          {product.isCombo && product.comboProducts?.length > 0 && (
-            <div className="mt-6 rounded-2xl border border-pink-200 bg-pink-50/50 p-4 sm:p-5">
-              <h2 className="flex items-center gap-2 font-display text-base font-bold text-brand-navy">
-                <Layers className="h-4 w-4 text-brand-purple" /> Books Included in This Combo ({product.comboProducts.length})
-              </h2>
-              <div className="mt-3 space-y-2.5">
-                {product.comboProducts.map((book) => (
-                  <Link
-                    key={book._id}
-                    to={`/product/${book.slug}`}
-                    className="flex items-center gap-3 rounded-xl bg-white p-2.5 border border-purple-100 hover:border-brand-purple transition"
-                  >
-                    <img
-                      src={resolveAssetUrl(book.coverImage)}
-                      alt={book.title}
-                      className="h-12 w-10 rounded-lg object-cover shrink-0 bg-purple-50"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs sm:text-sm font-bold text-brand-navy truncate">{book.title}</div>
-                      <div className="text-[11px] text-gray-500">
-                        Ages {book.ageGroup} yrs &bull; {book.pageCount} pages
-                      </div>
-                    </div>
-                  </Link>
-                ))}
+          {product.isAllAccessPass && (
+            <div className="mt-6 rounded-2xl border border-purple-200 bg-brand-purpleLight/40 p-4 sm:p-5">
+              <div className="flex items-center gap-2 font-display text-base font-bold text-brand-navy">
+                <Sparkles className="h-4 w-4 text-brand-purple" /> Full Website All-Access Pass
               </div>
+              <p className="mt-1.5 text-xs sm:text-sm text-gray-600">
+                Includes instant PDF download access to <strong>every published e-book</strong> on ColourNest — all colouring books, activity books, and tracing worksheets in one pass!
+              </p>
             </div>
           )}
 
@@ -337,6 +443,205 @@ export default function ProductDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* Customer Reviews & Ratings */}
+      <section id="reviews" className="mt-14 sm:mt-20 pt-10 border-t border-purple-100">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-extrabold uppercase tracking-wider text-brand-purple">
+              Parent Feedback
+            </span>
+            <h2 className="mt-1 heading-section">Customer Reviews &amp; Ratings</h2>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2">
+            <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+            <span className="text-lg font-extrabold text-brand-navy">
+              {(reviewStats.ratingAverage || 4.8).toFixed(1)}
+            </span>
+            <span className="text-xs font-semibold text-gray-500">
+              based on {reviewStats.ratingCount || 0} reviews
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-8 lg:grid-cols-12">
+          {/* Left: Rating Breakdown & Write a Review */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="card-soft p-5 space-y-3">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count = reviewStats.distribution?.[star] || 0;
+                const total = reviewStats.ratingCount || 1;
+                const pct = Math.round((count / total) * 100);
+                return (
+                  <div key={star} className="flex items-center gap-3 text-xs font-bold text-brand-navy">
+                    <span className="w-10 shrink-0 flex items-center gap-1">
+                      {star} <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                    </span>
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-purple-100">
+                      <div
+                        className="h-full rounded-full bg-amber-400 transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="w-10 text-right text-gray-500">{count}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSubmittingReview(true);
+                try {
+                  const { data } = await api.post(`/products/${slug}/reviews`, reviewForm);
+                  setReviews((prev) => [data.review, ...prev]);
+                  setReviewStats((prev) => ({
+                    ratingAverage: data.ratingAverage,
+                    ratingCount: data.ratingCount,
+                    distribution: {
+                      ...prev.distribution,
+                      [data.review.rating]: (prev.distribution?.[data.review.rating] || 0) + 1,
+                    },
+                  }));
+                  setReviewForm({ name: '', rating: 5, comment: '' });
+                  showToast('Thank you for your review!');
+                } catch (err) {
+                  showToast(err.response?.data?.message || 'Could not submit review', 'error');
+                } finally {
+                  setSubmittingReview(false);
+                }
+              }}
+              className="card-soft p-5 space-y-4"
+            >
+              <h3 className="flex items-center gap-2 font-display text-base font-bold text-brand-navy">
+                <MessageSquarePlus className="h-4 w-4 text-brand-purple" /> Write a Review
+              </h3>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy mb-1.5">Your Rating *</label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewForm((f) => ({ ...f, rating: star }))}
+                      className="p-1 transition-transform hover:scale-110"
+                      aria-label={`Rate ${star} stars`}
+                    >
+                      <Star
+                        className={`h-6 w-6 ${
+                          star <= reviewForm.rating
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-gray-300'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy mb-1">Your Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={reviewForm.name}
+                  onChange={(e) => setReviewForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="e.g. Priya Sharma"
+                  className="input-premium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy mb-1">Your Review *</label>
+                <textarea
+                  rows="3"
+                  required
+                  value={reviewForm.comment}
+                  onChange={(e) => setReviewForm((f) => ({ ...f, comment: e.target.value }))}
+                  placeholder="Share how your child enjoyed this e-book..."
+                  className="input-premium"
+                />
+              </div>
+
+              <button type="submit" disabled={submittingReview} className="btn-primary w-full py-2.5 text-sm">
+                {submittingReview ? 'Submitting...' : 'Submit Review'}
+              </button>
+            </form>
+          </div>
+
+          {/* Right: Reviews List */}
+          <div className="lg:col-span-7 space-y-4">
+            {reviews.length === 0 ? (
+              <div className="card-soft p-8 text-center text-sm text-gray-500">
+                No reviews yet. Be the first parent to review this e-book!
+              </div>
+            ) : (
+              <>
+                <div className="space-y-3">
+                  {reviews.map((rev) => (
+                    <div key={rev._id} className="card-soft p-4 sm:p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-display text-sm font-bold text-brand-navy">{rev.name}</span>
+                          {rev.verifiedPurchase && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                              <BadgeCheck className="h-3 w-3" /> Verified Buyer
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-gray-400">
+                          {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`h-3.5 w-3.5 ${
+                              s <= rev.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-200'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs sm:text-sm leading-relaxed text-gray-600">{rev.comment}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {reviewPage < reviewTotalPages && (
+                  <div className="pt-2 text-center">
+                    <button
+                      type="button"
+                      disabled={loadingMoreReviews}
+                      onClick={async () => {
+                        setLoadingMoreReviews(true);
+                        try {
+                          const nextPage = reviewPage + 1;
+                          const { data } = await api.get(`/products/${slug}/reviews?page=${nextPage}&limit=8`);
+                          setReviews((prev) => [...prev, ...(data.reviews || [])]);
+                          setReviewPage(nextPage);
+                          setReviewTotalPages(data.totalPages || reviewTotalPages);
+                        } finally {
+                          setLoadingMoreReviews(false);
+                        }
+                      }}
+                      className="btn-secondary px-6 py-2.5 text-xs sm:text-sm"
+                    >
+                      {loadingMoreReviews ? 'Loading...' : 'Load More Reviews'}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* FAQ Section */}
       {faqs.length > 0 && (
@@ -403,26 +708,6 @@ export default function ProductDetailsPage() {
           </div>
         </section>
       )}
-
-      {/* Fixed Mobile Bottom Action Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-purple-100 bg-white/95 px-3 py-2.5 backdrop-blur-md shadow-[0_-8px_24px_rgba(37,35,58,0.08)] md:hidden">
-        <div className="mx-auto flex max-w-lg items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => addToCart(product, 1)}
-            className="btn-secondary flex-1 py-2.5 text-xs font-bold"
-          >
-            <ShoppingCart className="h-4 w-4" /> Add to Cart
-          </button>
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            className="btn-primary flex-1 py-2.5 text-xs font-bold"
-          >
-            <Zap className="h-4 w-4" /> Buy Now — ₹{effectivePrice}
-          </button>
-        </div>
-      </div>
 
       {/* Free Sample PDF Modal */}
       {sampleOpen && product.freeSamplePdf?.url && (

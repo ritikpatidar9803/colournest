@@ -71,7 +71,19 @@ export default function OrderSuccessPage() {
     );
   }
 
-  const { order, downloadTokens } = orderData;
+  const { order, downloadTokens, allAccessBooks = [] } = orderData;
+  const resolvedDownloads = order.products.flatMap((item) => {
+    if (item.isAllAccessPass && allAccessBooks.length > 0) {
+      return allAccessBooks.map((book) => ({
+        product: book._id,
+        title: book.title,
+        slug: book.slug,
+        coverImage: book.coverImage || item.coverImage,
+        passLabel: item.title,
+      }));
+    }
+    return [item];
+  });
 
   return (
     <div className="mx-auto max-w-3xl px-3.5 py-6 sm:py-12 sm:px-6 lg:px-8">
@@ -136,22 +148,10 @@ export default function OrderSuccessPage() {
         <div className="mt-7 sm:mt-9 text-left space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg sm:text-xl font-bold text-brand-navy">Your Instant PDF Downloads</h2>
-            <span className="text-xs font-bold text-gray-400">{order.products.length} file(s)</span>
+            <span className="text-xs font-bold text-gray-400">{resolvedDownloads.length} file(s)</span>
           </div>
 
-          {order.products.flatMap((item) => {
-            const hasCombo = Array.isArray(item.comboItems) && item.comboItems.length > 0;
-            if (hasCombo) {
-              return item.comboItems.map((ci) => ({
-                product: ci.product,
-                title: ci.title,
-                slug: ci.slug,
-                coverImage: ci.coverImage || item.coverImage,
-                comboLabel: item.title,
-              }));
-            }
-            return [item];
-          }).map((item, idx) => {
+          {resolvedDownloads.map((item, idx) => {
             const token = downloadTokens?.[String(item.product)];
             return (
               <motion.div
@@ -171,9 +171,9 @@ export default function OrderSuccessPage() {
                     <div className="font-sans text-sm sm:text-base font-extrabold text-brand-navy leading-snug line-clamp-2">
                       {item.title}
                     </div>
-                    {item.comboLabel && (
+                    {item.passLabel && (
                       <div className="text-[11px] font-semibold text-brand-purple truncate mt-0.5">
-                        From: {item.comboLabel}
+                        Included in: {item.passLabel}
                       </div>
                     )}
                     <div className="text-xs text-gray-500 flex items-center gap-1 mt-1">

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Upload, Eye, EyeOff, ImageDown } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Upload, Eye, EyeOff, Star } from 'lucide-react';
 import api, { resolveAssetUrl } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { usePageMeta } from '../../utils/seo';
-import { generateProductPinterestPin } from '../../utils/pinterestPinGenerator';
 
 const CATEGORIES = [
   'Colouring Books',
@@ -24,8 +23,7 @@ const EMPTY_FORM = {
   featured: false,
   bestseller: false,
   published: true,
-  isCombo: false,
-  comboProducts: [],
+  isAllAccessPass: false,
   freeSamplePageCount: 12,
 };
 
@@ -85,8 +83,7 @@ export default function AdminProductsPage() {
       featured: p.featured,
       bestseller: p.bestseller,
       published: p.published,
-      isCombo: Boolean(p.isCombo),
-      comboProducts: Array.isArray(p.comboProducts) ? p.comboProducts.map((c) => (typeof c === 'object' ? c._id : c)) : [],
+      isAllAccessPass: Boolean(p.isAllAccessPass),
       freeSamplePageCount: p.freeSamplePdf?.pageCount ?? 12,
     });
     setCoverFile(null);
@@ -104,8 +101,6 @@ export default function AdminProductsPage() {
       Object.entries(form).forEach(([k, v]) => {
         if (k === 'learningBenefits' || k === 'whatsIncluded') {
           fd.append(k, JSON.stringify(String(v).split(/\r?\n/).map((s) => s.trim()).filter(Boolean)));
-        } else if (k === 'comboProducts') {
-          fd.append(k, JSON.stringify(Array.isArray(v) ? v : []));
         } else {
           fd.append(k, v);
         }
@@ -159,9 +154,26 @@ export default function AdminProductsPage() {
           <h2 className="font-display text-2xl font-bold text-brand-navy">E-Books Catalog</h2>
           <p className="text-sm text-gray-500">Add, edit, upload PDFs, and manage visibility.</p>
         </div>
-        <button onClick={openCreate} className="btn-primary">
-          <Plus className="h-4 w-4" /> Add New E-Book
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const { data } = await api.post('/products/admin/seed-reviews');
+                showToast(data.message || 'Reviews populated!');
+                loadProducts();
+              } catch (err) {
+                showToast(err.response?.data?.message || 'Failed to seed reviews', 'error');
+              }
+            }}
+            className="btn-secondary"
+          >
+            <Star className="h-4 w-4 text-amber-500 fill-amber-400" /> Generate 500-1000 Reviews
+          </button>
+          <button onClick={openCreate} className="btn-primary">
+            <Plus className="h-4 w-4" /> Add New E-Book
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -231,16 +243,6 @@ export default function AdminProductsPage() {
                       </button>
                     </td>
                     <td className="p-4 text-right space-x-1">
-                      <button
-                        onClick={async () => {
-                          await generateProductPinterestPin(p);
-                          showToast('Downloaded 1000×1500 Pinterest Pin!');
-                        }}
-                        className="rounded-xl p-2 text-pink-600 hover:bg-pink-50"
-                        title="Download 1000×1500 Pinterest Pin"
-                      >
-                        <ImageDown className="h-4 w-4" />
-                      </button>
                       <button onClick={() => openEdit(p)} className="rounded-xl p-2 text-brand-purple hover:bg-purple-50" title="Edit">
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -406,12 +408,12 @@ export default function AdminProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-brand-navy mb-1">
-                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Printable PDF {editingId || form.isCombo ? '(Optional)' : '*'}
+                    <Upload className="inline h-3.5 w-3.5 mr-1" /> Printable PDF {editingId || form.isAllAccessPass ? '(Optional)' : '*'}
                   </label>
                   <input
                     type="file"
                     accept="application/pdf"
-                    required={!editingId && !form.isCombo}
+                    required={!editingId && !form.isAllAccessPass}
                     onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
                     className="text-xs w-full"
                   />
@@ -449,52 +451,28 @@ export default function AdminProductsPage() {
                 </div>
               </div>
 
-              {/* Combo / Bundle Configuration */}
-              <div className="rounded-2xl bg-pink-50/50 border border-pink-100 p-4 space-y-3">
-                <label className="flex items-center gap-2 cursor-pointer text-sm font-bold text-brand-navy">
+              {/* All-Access Pass */}
+              <div className="rounded-2xl bg-purple-50/70 border border-purple-200 p-4">
+                <label className="flex items-start gap-2.5 cursor-pointer text-sm font-bold text-brand-navy">
                   <input
                     type="checkbox"
-                    checked={form.isCombo}
-                    onChange={(e) => setForm({ ...form, isCombo: e.target.checked })}
-                    className="accent-brand-purple"
+                    checked={form.isAllAccessPass}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        isAllAccessPass: e.target.checked,
+                        price: e.target.checked && !form.price ? 250 : form.price,
+                      })
+                    }
+                    className="accent-brand-purple mt-0.5"
                   />
-                  Combo Pack (Bundle multiple e-books together)
+                  <span>
+                    All-Access Pass (₹250 — Unlocks Every E-Book on the Website)
+                    <span className="block text-xs font-normal text-gray-600 mt-0.5">
+                      Customers who buy this pass automatically get download access to every published e-book on ColourNest.
+                    </span>
+                  </span>
                 </label>
-
-                {form.isCombo && (
-                  <div>
-                    <p className="text-xs font-semibold text-gray-600 mb-2">
-                      Select e-books included in this combo ({form.comboProducts.length} selected):
-                    </p>
-                    <div className="max-h-40 overflow-y-auto space-y-1.5 rounded-xl bg-white p-3 border border-pink-100">
-                      {products
-                        .filter((p) => !p.isCombo && p._id !== editingId)
-                        .map((p) => {
-                          const checked = form.comboProducts.includes(p._id);
-                          return (
-                            <label key={p._id} className="flex items-center gap-2.5 text-xs font-semibold text-brand-navy cursor-pointer py-0.5">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(e) => {
-                                  const next = e.target.checked
-                                    ? [...form.comboProducts, p._id]
-                                    : form.comboProducts.filter((id) => id !== p._id);
-                                  setForm({ ...form, comboProducts: next });
-                                }}
-                                className="accent-brand-purple"
-                              />
-                              <span className="truncate flex-1">{p.title}</span>
-                              <span className="text-gray-400 shrink-0">₹{p.discountPrice ?? p.price}</span>
-                            </label>
-                          );
-                        })}
-                      {products.filter((p) => !p.isCombo && p._id !== editingId).length === 0 && (
-                        <p className="text-xs text-gray-400">No individual e-books available yet.</p>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="flex flex-wrap gap-5 pt-2 text-sm font-semibold">

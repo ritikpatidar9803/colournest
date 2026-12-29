@@ -70,9 +70,9 @@ app.use(sanitizeRequest);
 app.use('/api', apiLimiter);
 
 // Serve public cover & preview images (NEVER expose private storage/pdfs!)
-app.use('/uploads', express.static(PUBLIC_UPLOAD_DIR));
+app.use('/uploads', express.static(PUBLIC_UPLOAD_DIR, { maxAge: '7d' }));
 if (PUBLIC_UPLOAD_DIR !== BUNDLED_UPLOAD_DIR) {
-  app.use('/uploads', express.static(BUNDLED_UPLOAD_DIR));
+  app.use('/uploads', express.static(BUNDLED_UPLOAD_DIR, { maxAge: '7d' }));
 }
 
 // SEO routes
@@ -87,15 +87,22 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'ColourNest API', timestamp: new Date().toISOString() });
 });
 
+const cachePublicGet = (req, res, next) => {
+  if (req.method === 'GET' && !req.path.includes('/admin')) {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  }
+  next();
+};
+
 // API Routes
 app.use('/api/auth', authRoutes);
-app.use('/api/products', productRoutes);
+app.use('/api/products', cachePublicGet, productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/downloads', downloadRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/settings', settingsRoutes);
+app.use('/api/settings', cachePublicGet, settingsRoutes);
 app.use('/api/visitors', visitorRoutes);
 
 // Error handlers

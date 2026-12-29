@@ -1,6 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Download,
@@ -186,12 +185,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden pt-6 pb-12 sm:pt-14 sm:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-2">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="text-center lg:text-left"
-            >
+            <div className="text-center lg:text-left">
               <span className="inline-flex items-center gap-2 rounded-full bg-brand-yellowLight px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-brand-navy">
                 ✨ Printable PDF E-Books for Ages 2–6
               </span>
@@ -223,7 +217,7 @@ export default function HomePage() {
                   <CheckCircle2 className="h-4 w-4 text-brand-purple shrink-0" /> Print Unlimited Times
                 </span>
               </div>
-            </motion.div>
+            </div>
 
             <HeroIllustration />
           </div>

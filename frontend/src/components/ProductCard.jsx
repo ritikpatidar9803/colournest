@@ -1,14 +1,12 @@
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ShoppingBag, ShoppingCart, BookOpen, Sparkles } from 'lucide-react';
+import { ShoppingBag, ShoppingCart, BookOpen, Sparkles, Star } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { resolveAssetUrl } from '../services/api';
+import { buildResponsiveImage } from '../services/api';
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
   const navigate = useNavigate();
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const coverImg = buildResponsiveImage(product.coverImage, [320, 480, 640]);
 
   const hasDiscount =
     product.discountPrice !== null &&
@@ -23,25 +21,22 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <motion.div
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2 }}
-      className="card-soft group flex h-full flex-col overflow-hidden p-2.5 sm:p-3.5 hover:border-brand-purple/40 hover:shadow-soft"
-    >
+    <div className="card-soft group flex h-full flex-col overflow-hidden p-2.5 sm:p-3.5 transition-all duration-200 hover:-translate-y-1 hover:border-brand-purple/40 hover:shadow-soft">
       {/* Cover Image */}
       <Link
         to={`/product/${product.slug}`}
         className="relative block aspect-[4/4.4] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-brand-purpleLight/35"
       >
         <img
-          src={resolveAssetUrl(product.coverImage)}
+          src={coverImg.src}
+          srcSet={coverImg.srcSet}
+          sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px"
           alt={product.title}
+          width="360"
+          height="396"
           loading="lazy"
           decoding="async"
-          onLoad={() => setImgLoaded(true)}
-          className={`h-full w-full object-cover transition-all duration-500 group-hover:scale-105 ${
-            imgLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
-          }`}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {hasDiscount && (
@@ -49,9 +44,9 @@ export default function ProductCard({ product }) {
               {discountPct}% OFF
             </span>
           )}
-          {product.isCombo && (
+          {product.isAllAccessPass && (
             <span className="rounded-full bg-brand-pink px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold text-brand-navy shadow-sm">
-              Combo Pack
+              All-Access Pass
             </span>
           )}
           {product.bestseller && (
@@ -83,6 +78,15 @@ export default function ProductCard({ product }) {
         >
           {product.title}
         </Link>
+
+        {/* Rating */}
+        <div className="mt-1 flex items-center gap-1 text-[11px] sm:text-xs font-bold text-brand-navy">
+          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400 shrink-0" />
+          <span>{(product.ratingAverage || 4.8).toFixed(1)}</span>
+          {product.ratingCount > 0 && (
+            <span className="font-medium text-gray-400">({product.ratingCount})</span>
+          )}
+        </div>
 
         {/* Pricing */}
         <div className="mt-auto pt-2 sm:pt-3 flex items-baseline gap-1.5 sm:gap-2">
@@ -120,6 +124,6 @@ export default function ProductCard({ product }) {
           </button>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

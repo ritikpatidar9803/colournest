@@ -3,12 +3,35 @@ import axios from 'axios';
 const API_BASE = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api` : '/api';
 const ASSET_BASE = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : '';
 
-export const resolveAssetUrl = (path) => {
+export const resolveAssetUrl = (path, { width, quality = 'auto', format = 'auto' } = {}) => {
   if (!path) return '';
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
-    return path;
+  let resolved = path;
+  if (!path.startsWith('http://') && !path.startsWith('https://') && !path.startsWith('data:')) {
+    resolved = `${ASSET_BASE}${path.startsWith('/') ? path : `/${path}`}`;
   }
-  return `${ASSET_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+
+  // Automatically serve WebP/AVIF & resized images from Cloudinary
+  if (resolved.includes('res.cloudinary.com') && resolved.includes('/image/upload/')) {
+    const [prefix, rest] = resolved.split('/image/upload/');
+    if (rest && !rest.startsWith('f_') && !rest.startsWith('w_') && !rest.startsWith('q_')) {
+      const transforms = [`f_${format}`, `q_${quality}`];
+      if (width) transforms.push(`w_${width}`, 'c_limit');
+      return `${prefix}/image/upload/${transforms.join(',')}/${rest}`;
+    }
+  }
+
+  return resolved;
+};
+
+export const buildResponsiveImage = (path, widths = [320, 480, 720, 960]) => {
+  const src = resolveAssetUrl(path, { width: widths[widths.length - 1] });
+  if (!path || !String(path).includes('res.cloudinary.com') || !String(path).includes('/image/upload/')) {
+    return { src, srcSet: undefined };
+  }
+  const srcSet = widths
+    .map((w) => `${resolveAssetUrl(path, { width: w })} ${w}w`)
+    .join(', ');
+  return { src, srcSet };
 };
 
 export const getDownloadFileUrl = (token, slug = 'colournest-ebook') => {

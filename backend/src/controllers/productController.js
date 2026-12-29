@@ -5,6 +5,7 @@ import Product from '../models/Product.js';
 import { savePrivatePdf, deletePrivatePdf, PUBLIC_UPLOAD_DIR } from '../config/storage.js';
 import { savePublicImage, savePublicSamplePdf } from '../middleware/upload.js';
 import { escapeRegex } from '../middleware/sanitize.js';
+import { seedFakeReviewsForProduct } from './reviewController.js';
 
 export const getProducts = async (req, res, next) => {
   try {
@@ -83,10 +84,7 @@ export const getProducts = async (req, res, next) => {
 
 export const getProductBySlug = async (req, res, next) => {
   try {
-    const product = await Product.findOne({ slug: req.params.slug, published: true }).populate(
-      'comboProducts',
-      'title slug coverImage pageCount ageGroup category price discountPrice'
-    );
+    const product = await Product.findOne({ slug: req.params.slug, published: true });
     if (!product) {
       return res.status(404).json({ success: false, message: 'E-book not found' });
     }
@@ -136,13 +134,11 @@ export const createProduct = async (req, res, next) => {
       featured,
       bestseller,
       published,
-      isCombo,
-      comboProducts,
+      isAllAccessPass,
       freeSamplePageCount,
     } = req.body;
 
-    const isComboBool = isCombo === 'true' || isCombo === true;
-    const parsedComboIds = parseListField(comboProducts);
+    const isAllAccessBool = isAllAccessPass === 'true' || isAllAccessPass === true;
 
     let coverImage = req.body.coverImageUrl || '';
     if (req.files?.coverImage?.[0]) {
@@ -163,10 +159,10 @@ export const createProduct = async (req, res, next) => {
     let pdfMeta = { storageKey: '', provider: 'local', fileName: '', fileSize: 0 };
     if (req.files?.pdfFile?.[0]) {
       pdfMeta = await savePrivatePdf(req.files.pdfFile[0].buffer, req.files.pdfFile[0].originalname);
-    } else if (!isComboBool || parsedComboIds.length === 0) {
+    } else if (!isAllAccessBool) {
       return res.status(400).json({
         success: false,
-        message: isComboBool ? 'Please select at least 1 e-book for the combo or upload a PDF' : 'Printable PDF file is required',
+        message: 'Printable PDF file is required',
       });
     }
 
@@ -185,8 +181,7 @@ export const createProduct = async (req, res, next) => {
       previewImages,
       pdfFile: pdfMeta,
       freeSamplePdf,
-      isCombo: isComboBool,
-      comboProducts: isComboBool ? parsedComboIds : [],
+      isAllAccessPass: isAllAccessBool,
       ageGroup,
       category,
       pageCount: Number(pageCount),
@@ -198,7 +193,10 @@ export const createProduct = async (req, res, next) => {
       published: published === undefined ? true : published === 'true' || published === true,
     });
 
-    res.status(201).json({ success: true, product });
+    await seedFakeReviewsForProduct(product._id).catch(() => {});
+    const updatedProduct = await Product.findById(product._id);
+
+    res.status(201).json({ success: true, product: updatedProduct || product });
   } catch (error) {
     next(error);
   }
@@ -226,9 +224,8 @@ export const updateProduct = async (req, res, next) => {
     if (req.body.featured !== undefined) product.featured = req.body.featured === 'true' || req.body.featured === true;
     if (req.body.bestseller !== undefined) product.bestseller = req.body.bestseller === 'true' || req.body.bestseller === true;
     if (req.body.published !== undefined) product.published = req.body.published === 'true' || req.body.published === true;
-    if (req.body.isCombo !== undefined) product.isCombo = req.body.isCombo === 'true' || req.body.isCombo === true;
-    if (req.body.comboProducts !== undefined) {
-      product.comboProducts = product.isCombo ? parseListField(req.body.comboProducts) : [];
+    if (req.body.isAllAccessPass !== undefined) {
+      product.isAllAccessPass = req.body.isAllAccessPass === 'true' || req.body.isAllAccessPass === true;
     }
     if (req.body.freeSamplePageCount !== undefined) {
       product.freeSamplePdf = {

@@ -50,16 +50,10 @@ const productSchema = new mongoose.Schema(
       pageCount: { type: Number, default: 0 },
       viewCount: { type: Number, default: 0 },
     },
-    isCombo: {
+    isAllAccessPass: {
       type: Boolean,
       default: false,
     },
-    comboProducts: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Product',
-      },
-    ],
     ageGroup: {
       type: String,
       required: true,
@@ -105,6 +99,14 @@ const productSchema = new mongoose.Schema(
     published: {
       type: Boolean,
       default: true,
+    },
+    ratingAverage: {
+      type: Number,
+      default: 4.8,
+    },
+    ratingCount: {
+      type: Number,
+      default: 0,
     },
     salesCount: {
       type: Number,

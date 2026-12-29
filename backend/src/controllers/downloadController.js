@@ -21,29 +21,40 @@ export const getMyDownloads = async (req, res, next) => {
       downloadRecords.map((d) => [`${d.order}_${d.product}`, { downloadCount: d.downloadCount, lastDownloadedAt: d.lastDownloadedAt }])
     );
 
+    const hasAnyAllAccess = paidOrders.some((o) => o.products.some((p) => p.isAllAccessPass));
+    const allAccessBooks = hasAnyAllAccess
+      ? await Product.find({
+          published: true,
+          isAllAccessPass: { $ne: true },
+          'pdfFile.storageKey': { $ne: '' },
+        })
+          .select('_id title slug coverImage')
+          .sort({ createdAt: -1 })
+          .lean()
+      : [];
+
     const items = [];
     for (const order of paidOrders) {
       for (const item of order.products) {
-        const hasComboItems = Array.isArray(item.comboItems) && item.comboItems.length > 0;
-        if (hasComboItems) {
-          for (const ci of item.comboItems) {
+        if (item.isAllAccessPass) {
+          for (const book of allAccessBooks) {
             const token = createSignedDownloadToken({
               orderId: order._id,
-              productId: ci.product,
+              productId: book._id,
               userId: req.user._id,
               email: req.user.email,
               expiresInSec: 900,
             });
-            const stat = statsMap.get(`${order._id}_${ci.product}`) || { downloadCount: 0, lastDownloadedAt: null };
+            const stat = statsMap.get(`${order._id}_${book._id}`) || { downloadCount: 0, lastDownloadedAt: null };
             items.push({
               orderId: order._id,
               orderNumber: order.orderNumber,
               purchasedAt: order.paidAt || order.createdAt,
-              productId: ci.product,
-              title: ci.title,
-              slug: ci.slug,
-              coverImage: ci.coverImage || item.coverImage,
-              comboTitle: item.title,
+              productId: book._id,
+              title: book.title,
+              slug: book.slug,
+              coverImage: book.coverImage || item.coverImage,
+              passTitle: item.title,
               downloadCount: stat.downloadCount,
               lastDownloadedAt: stat.lastDownloadedAt,
               downloadToken: token,
@@ -97,9 +108,7 @@ export const downloadProductPdf = async (req, res, next) => {
     }
 
     const purchasedItem = order.products.find(
-      (p) =>
-        String(p.product) === String(payload.productId) ||
-        (Array.isArray(p.comboItems) && p.comboItems.some((ci) => String(ci.product) === String(payload.productId)))
+      (p) => String(p.product) === String(payload.productId) || Boolean(p.isAllAccessPass)
     );
     if (!purchasedItem) {
       return res.status(403).json({ success: false, message: 'This e-book was not part of the verified order' });

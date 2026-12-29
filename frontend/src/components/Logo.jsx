@@ -9,7 +9,7 @@ export default function Logo({ size = 'md', showTagline = true, showDomain = fal
   return (
     <div className="inline-flex items-center gap-2.5 select-none group">
       <div className={`${s.box} shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3`}>
-        <img src="/logo.png" alt="ColourNest Logo" className="h-full w-full object-contain drop-shadow-sm" />
+        <img src="/logo.png" alt="ColourNest Logo" width="44" height="44" decoding="async" className="h-full w-full object-contain drop-shadow-sm" />
       </div>
 
       <div className="leading-none">

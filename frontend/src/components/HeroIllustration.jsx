@@ -1,5 +1,3 @@
-import { motion } from 'framer-motion';
-
 export default function HeroIllustration() {
   return (
     <div className="relative mx-auto w-full max-w-[340px] sm:max-w-lg select-none">
@@ -8,13 +6,8 @@ export default function HeroIllustration() {
       <div className="absolute -bottom-6 -right-3 h-40 w-40 sm:h-60 sm:w-60 rounded-full bg-brand-yellow/60 blur-2xl" />
       <div className="absolute top-10 right-6 h-28 w-28 sm:h-40 sm:w-40 rounded-full bg-brand-purple/20 blur-xl" />
 
-      <motion.div
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="relative rounded-[1.75rem] sm:rounded-[2.2rem] bg-white/90 p-3 sm:p-5 shadow-soft border border-purple-100 backdrop-blur-sm"
-      >
-        <svg viewBox="0 0 540 420" className="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+      <div className="relative rounded-[1.75rem] sm:rounded-[2.2rem] bg-white/90 p-3 sm:p-5 shadow-soft border border-purple-100 backdrop-blur-sm">
+        <svg viewBox="0 0 540 420" width="540" height="420" className="w-full h-auto aspect-[540/420]" xmlns="http://www.w3.org/2000/svg">
           {/* Background soft card */}
           <rect x="10" y="10" width="520" height="400" rx="28" fill="#FFFCF7" />
 
@@ -84,7 +77,7 @@ export default function HeroIllustration() {
           <span>✨ 100% Printable A4 PDFs</span>
           <span>⚡ Instant Download After UPI / Card</span>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
