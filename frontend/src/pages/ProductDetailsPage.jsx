@@ -252,10 +252,10 @@ export default function ProductDetailsPage() {
         <ArrowLeft className="h-4 w-4" /> Back to Shop
       </Link>
 
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid gap-8 sm:gap-10 lg:grid-cols-2">
         {/* Left: Cover & Previews */}
-        <div className="space-y-4">
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-3 sm:p-4 shadow-card flex items-center justify-center">
+        <div className="space-y-4 min-w-0">
+          <div className="relative w-full min-h-[280px] sm:min-h-[420px] overflow-hidden rounded-[2rem] border border-purple-100 bg-white p-2 sm:p-4 shadow-card flex items-center justify-center">
             {(() => {
               const mainImg = buildResponsiveImage(activeImage || product.coverImage, [480, 720, 960]);
               return (
@@ -264,12 +264,10 @@ export default function ProductDetailsPage() {
                   srcSet={mainImg.srcSet}
                   sizes="(max-width: 1024px) 92vw, 560px"
                   alt={product.title}
-                  width="720"
-                  height="960"
                   loading="eager"
                   decoding="sync"
                   fetchPriority="high"
-                  className="mx-auto h-full w-full rounded-2xl object-contain"
+                  className="mx-auto block w-full h-auto max-h-[75vh] sm:max-h-[680px] rounded-2xl object-contain"
                 />
               );
             })()}
@@ -302,7 +300,7 @@ export default function ProductDetailsPage() {
         </div>
 
         {/* Right: Details */}
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-brand-purpleLight px-3.5 py-1 text-xs font-bold text-brand-purple">
               {product.category}
